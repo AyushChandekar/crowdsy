@@ -1,0 +1,41 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // =====================
+    // Lost Person Images
+    // =====================
+
+    match /lost_person_images/{fileName} {
+      // Any authenticated user can read lost person images
+      allow read: if request.auth != null;
+
+      // Authenticated users can upload images (max 5MB, must be image/*)
+      allow write: if request.auth != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // =====================
+    // Crowd Images
+    // =====================
+
+    match /crowd_images/{fileName} {
+      // Any authenticated user can read crowd images
+      allow read: if request.auth != null;
+
+      // Authenticated users can upload crowd images
+      allow write: if request.auth != null
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // =====================
+    // Default: Deny all other paths
+    // =====================
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

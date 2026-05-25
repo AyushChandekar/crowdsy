@@ -1,0 +1,489 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+class UserManagementScreen extends StatefulWidget {
+  const UserManagementScreen({super.key});
+
+  @override
+  State<UserManagementScreen> createState() => _UserManagementScreenState();
+}
+
+class _UserManagementScreenState extends State<UserManagementScreen> {
+  bool _isProcessing = false;
+
+  Future<void> _updateVerificationStatus(String userId, String status) async {
+    setState(() => _isProcessing = true);
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({'verificationStatus': status});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(status == 'APPROVED'
+                ? 'User approved successfully'
+                : 'User rejected'),
+            backgroundColor: status == 'APPROVED'
+                ? const Color(0xFF66BB6A)
+                : const Color(0xFFFFA726),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: const Color(0xFFEF5350),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  String _formatDateTime(DateTime dt) {
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isMobile = screenWidth < 600;
+    final padding = isMobile ? 16.0 : 24.0;
+
+    return DefaultTabController(
+      length: 2,
+      child: Padding(
+        padding: EdgeInsets.all(padding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'User Management',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Verify and manage public service personnel',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.white.withValues(alpha: 0.6),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A2632),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: TabBar(
+                indicatorColor: Colors.blueAccent,
+                indicatorWeight: 3,
+                labelColor: Colors.white,
+                unselectedLabelColor: Colors.white.withValues(alpha: 0.5),
+                labelStyle: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+                tabs: const [
+                  Tab(
+                    icon: Icon(Icons.hourglass_empty_rounded, size: 18),
+                    text: 'Pending Verification',
+                  ),
+                  Tab(
+                    icon: Icon(Icons.verified_user_rounded, size: 18),
+                    text: 'Verified Users',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  _buildPendingTab(isMobile),
+                  _buildVerifiedTab(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPendingTab(bool isMobile) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'publicService')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Error loading users:\n${snapshot.error}',
+              style: const TextStyle(color: Colors.redAccent),
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final docs = (snapshot.data?.docs ?? [])
+            .where((d) =>
+                (d.data() as Map<String, dynamic>)['verificationStatus'] ==
+                'PENDING')
+            .toList();
+
+        if (docs.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.hourglass_empty_rounded,
+                    size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                const SizedBox(height: 16),
+                Text(
+                  'No pending verifications',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.white.withValues(alpha: 0.5),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final users = docs.map((d) {
+          final data = d.data() as Map<String, dynamic>;
+          return {'id': d.id, ...data};
+        }).toList();
+
+        // Sort client-side by createdAt descending
+        users.sort((a, b) {
+          final aTime = (a['createdAt'] as Timestamp?)?.toDate() ?? DateTime(2000);
+          final bTime = (b['createdAt'] as Timestamp?)?.toDate() ?? DateTime(2000);
+          return bTime.compareTo(aTime);
+        });
+
+        return ListView.builder(
+          itemCount: users.length,
+          itemBuilder: (context, index) {
+            final user = users[index];
+            final createdAt = (user['createdAt'] as Timestamp?)?.toDate();
+
+            return Card(
+              color: const Color(0xFF1A2632),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: EdgeInsets.all(isMobile ? 14 : 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor:
+                              Colors.blueAccent.withValues(alpha: 0.15),
+                          child: const Icon(Icons.person_rounded,
+                              color: Colors.blueAccent),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user['name'] ?? 'Unknown',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                user['email'] ?? '',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white.withValues(alpha: 0.6),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'PENDING',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.orange,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 8,
+                      children: [
+                        _infoChip(Icons.location_city_rounded,
+                            user['city'] ?? 'N/A'),
+                        _infoChip(Icons.local_police_outlined,
+                            user['serviceType'] ?? 'N/A'),
+                        if (createdAt != null)
+                          _infoChip(Icons.calendar_today_rounded,
+                              _formatDateTime(createdAt)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: _isProcessing
+                              ? null
+                              : () => _updateVerificationStatus(
+                                  user['id'], 'REJECTED'),
+                          icon: const Icon(Icons.close_rounded, size: 16),
+                          label: const Text('Reject'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFEF5350),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton.icon(
+                          onPressed: _isProcessing
+                              ? null
+                              : () => _updateVerificationStatus(
+                                  user['id'], 'APPROVED'),
+                          icon: const Icon(Icons.check_rounded, size: 16),
+                          label: const Text('Approve'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF66BB6A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildVerifiedTab() {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'publicService')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Error loading users:\n${snapshot.error}',
+              style: const TextStyle(color: Colors.redAccent),
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final docs = (snapshot.data?.docs ?? [])
+            .where((d) =>
+                (d.data() as Map<String, dynamic>)['verificationStatus'] ==
+                'APPROVED')
+            .toList();
+
+        if (docs.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.verified_user_outlined,
+                    size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                const SizedBox(height: 16),
+                Text(
+                  'No verified users yet',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.white.withValues(alpha: 0.5),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final users = docs.map((d) {
+          final data = d.data() as Map<String, dynamic>;
+          return {'id': d.id, ...data};
+        }).toList();
+
+        // Sort client-side by name
+        users.sort((a, b) =>
+            (a['name'] ?? '').toString().compareTo((b['name'] ?? '').toString()));
+
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A2632),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SingleChildScrollView(
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(
+                  const Color(0xFF1E2D3D),
+                ),
+                dataRowColor: WidgetStateProperty.resolveWith(
+                  (states) {
+                    if (states.contains(WidgetState.hovered)) {
+                      return const Color(0xFF223344);
+                    }
+                    return Colors.transparent;
+                  },
+                ),
+                columnSpacing: 32,
+                columns: const [
+                  DataColumn(
+                    label: Text('NAME',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  DataColumn(
+                    label: Text('EMAIL',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  DataColumn(
+                    label: Text('SERVICE TYPE',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  DataColumn(
+                    label: Text('CITY',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ],
+                rows: users.map((user) {
+                  return DataRow(cells: [
+                    DataCell(
+                      Text(
+                        user['name'] ?? 'Unknown',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        user['email'] ?? '',
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 13),
+                      ),
+                    ),
+                    DataCell(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.blueAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          user['serviceType'] ?? 'N/A',
+                          style: const TextStyle(
+                            color: Colors.blueAccent,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Text(
+                        user['city'] ?? '',
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 13),
+                      ),
+                    ),
+                  ]);
+                }).toList(),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _infoChip(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: Colors.white.withValues(alpha: 0.5)),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 13,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+  }
+}

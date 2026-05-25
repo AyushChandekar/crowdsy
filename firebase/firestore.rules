@@ -1,0 +1,143 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================
+    // Helper Functions
+    // =====================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isPSU() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'psu';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // =====================
+    // Users Collection
+    // =====================
+
+    match /users/{userId} {
+      // Users can read their own document; admins can read any user
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Only authenticated users can create their own document
+      allow create: if isOwner(userId);
+
+      // Users can update their own document; admins can update any user
+      allow update: if isOwner(userId) || isAdmin();
+
+      // Only admins can delete user documents
+      allow delete: if isAdmin();
+    }
+
+    // =====================
+    // Crowd Tiles Collection
+    // =====================
+
+    match /crowd_tiles/{tileId} {
+      // Any authenticated user can read crowd tiles
+      allow read: if isAuthenticated();
+
+      // Only backend (admin SDK) can write crowd tiles
+      allow write: if isAdmin();
+
+      // Density History Subcollection
+      match /density_history/{historyId} {
+        // Authenticated users can read density history
+        allow read: if isAuthenticated();
+
+        // Only backend (admin SDK) can write density history
+        allow write: if isAdmin();
+      }
+    }
+
+    // =====================
+    // SOS Requests Collection
+    // =====================
+
+    match /sos_requests/{requestId} {
+      // Authenticated users can create SOS requests
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+
+      // Users can read their own SOS requests
+      // PSU and admin can read all SOS requests in their city
+      allow read: if isAuthenticated()
+        && (
+          resource.data.userId == request.auth.uid
+          || isAdmin()
+          || (isPSU() && resource.data.city == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.city)
+        );
+
+      // PSU can update SOS request status; admins can update any field
+      allow update: if isAdmin()
+        || (isPSU()
+            && resource.data.city == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.city
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'responderId']));
+
+      // Only admins can delete SOS requests
+      allow delete: if isAdmin();
+    }
+
+    // =====================
+    // Lost Person Reports Collection
+    // =====================
+
+    match /lost_person_reports/{reportId} {
+      // Authenticated users can create lost person reports
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+
+      // Anyone authenticated can read APPROVED reports
+      // Admins can read all reports regardless of status
+      allow read: if isAuthenticated()
+        && (
+          resource.data.status == 'approved'
+          || resource.data.userId == request.auth.uid
+          || isAdmin()
+        );
+
+      // Admins can update report status and other fields
+      allow update: if isAdmin();
+
+      // Only admins can delete reports
+      allow delete: if isAdmin();
+    }
+
+    // =====================
+    // Alerts Collection
+    // =====================
+
+    match /alerts/{alertId} {
+      // Any authenticated user can read alerts
+      allow read: if isAuthenticated();
+
+      // Only admins can create alerts
+      allow create: if isAdmin();
+
+      // Only admins can update or delete alerts
+      allow update, delete: if isAdmin();
+    }
+
+    // =====================
+    // Default: Deny all other access
+    // =====================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
