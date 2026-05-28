@@ -87,4 +87,40 @@ public class NotificationService {
         String body = String.format("Missing: %s - %s. If found, please report via the app.", personName, description);
         sendToCity(city, title, body);
     }
+
+    /**
+     * Warn a moving user about the crowd level in their predicted next tile.
+     */
+    public void sendCrowdAheadAlert(String userId, String densityLevel,
+                                    double predictedLat, double predictedLon, String predictedTileId) {
+        String title = "Crowd Alert Ahead";
+        String body = switch (densityLevel) {
+            case "RED", "HIGH" -> "🔴 Red Alert ahead";
+            case "YELLOW", "MEDIUM" -> "🟡 Medium crowd ahead";
+            default -> "🟢 Clear path ahead";
+        };
+
+        try {
+            Message message = Message.builder()
+                    .setTopic("user_" + userId)
+                    .setNotification(Notification.builder()
+                            .setTitle(title)
+                            .setBody(body)
+                            .build())
+                    .putData("type", "CROWD_AHEAD")
+                    .putData("densityLevel", densityLevel)
+                    .putData("predictedTileId", predictedTileId)
+                    .putData("predictedLat", String.valueOf(predictedLat))
+                    .putData("predictedLon", String.valueOf(predictedLon))
+                    .setAndroidConfig(AndroidConfig.builder()
+                            .setPriority(AndroidConfig.Priority.HIGH)
+                            .build())
+                    .build();
+
+            String response = FirebaseMessaging.getInstance().send(message);
+            log.info("Crowd-ahead alert sent to user {} for tile {}: {}", userId, predictedTileId, response);
+        } catch (FirebaseMessagingException e) {
+            log.error("Failed to send crowd-ahead alert to user {}: {}", userId, e.getMessage(), e);
+        }
+    }
 }

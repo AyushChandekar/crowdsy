@@ -20,6 +20,8 @@ class NotificationService {
 
   StreamSubscription<RemoteMessage>? _foregroundSub;
   StreamSubscription<String>? _tokenRefreshSub;
+  StreamSubscription<User?>? _authSub;
+  String? _subscribedUserTopic;
 
   /// Controller that broadcasts foreground messages to the UI.
   final StreamController<RemoteMessage> _messageController =
@@ -79,6 +81,12 @@ class NotificationService {
         FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       _messageController.add(message);
     });
+
+    _authSub = _auth.authStateChanges().listen((user) async {
+      await _syncUserTopic(user?.uid);
+      await _saveTokenToFirestore(_token);
+    });
+    await _syncUserTopic(_auth.currentUser?.uid);
   }
 
   // ---------------------------------------------------------------------------
@@ -150,6 +158,7 @@ class NotificationService {
   void dispose() {
     _foregroundSub?.cancel();
     _tokenRefreshSub?.cancel();
+    _authSub?.cancel();
     _messageController.close();
   }
 
@@ -177,5 +186,19 @@ class NotificationService {
   /// Replace any disallowed characters with underscores.
   String _sanitizeTopic(String topic) {
     return topic.replaceAll(RegExp(r'[^a-zA-Z0-9\-_.~%]'), '_');
+  }
+
+  Future<void> _syncUserTopic(String? uid) async {
+    final nextTopic = uid == null ? null : _sanitizeTopic('user_$uid');
+    if (_subscribedUserTopic == nextTopic) return;
+
+    if (_subscribedUserTopic != null) {
+      await _messaging.unsubscribeFromTopic(_subscribedUserTopic!);
+    }
+
+    _subscribedUserTopic = nextTopic;
+    if (_subscribedUserTopic != null) {
+      await _messaging.subscribeToTopic(_subscribedUserTopic!);
+    }
   }
 }

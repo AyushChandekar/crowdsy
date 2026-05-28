@@ -31,7 +31,7 @@ class CrowdTile {
       opencvCount: (data['opencvCount'] as num?)?.toInt() ?? 0,
       densityLevel: data['densityLevel'] ?? 'LOW',
       densityValue: (data['densityValue'] as num?)?.toDouble() ?? 0.0,
-      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: _parseDate(data['updatedAt']),
     );
   }
 
@@ -44,9 +44,7 @@ class CrowdTile {
       opencvCount: (json['opencvCount'] as num?)?.toInt() ?? 0,
       densityLevel: json['densityLevel'] ?? 'LOW',
       densityValue: (json['densityValue'] as num?)?.toDouble() ?? 0.0,
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.tryParse(json['updatedAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      updatedAt: _parseDate(json['updatedAt']),
     );
   }
 
@@ -61,5 +59,18 @@ class CrowdTile {
       'densityValue': densityValue,
       'updatedAt': updatedAt.toIso8601String(),
     };
+  }
+
+  static DateTime _parseDate(Object? value) {
+    if (value is Timestamp) {
+      return value.toDate();
+    }
+    if (value is DateTime) {
+      return value;
+    }
+    if (value is String) {
+      return DateTime.tryParse(value) ?? DateTime.now();
+    }
+    return DateTime.now();
   }
 }

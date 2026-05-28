@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +21,7 @@ void main() async {
     // Already initialized
   }
 
+  FirebaseMessaging.onBackgroundMessage(NotificationService.backgroundHandler);
   await NotificationService().initialize();
 
   runApp(const CrowdsyDashboard());

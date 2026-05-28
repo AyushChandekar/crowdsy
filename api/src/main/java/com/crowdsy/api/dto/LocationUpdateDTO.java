@@ -24,4 +24,8 @@ public class LocationUpdateDTO {
 
     @NotBlank(message = "City is required")
     private String city;
+
+    private Double speed;
+
+    private Double heading;
 }

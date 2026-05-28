@@ -11,7 +11,10 @@ class ApiService {
   final http.Client _client;
 
   ApiService({
-    this.baseUrl = 'http://localhost:8080/api',
+    this.baseUrl = const String.fromEnvironment(
+      'API_BASE_URL',
+      defaultValue: 'http://localhost:8080/api',
+    ),
     http.Client? client,
   }) : _client = client ?? http.Client();
 
@@ -127,6 +130,31 @@ class ApiService {
       return json.decode(response.body) as Map<String, dynamic>;
     }
     throw ApiException('Failed to fetch environment status', response.statusCode);
+  }
+
+  Future<bool> updateLocation({
+    required double lat,
+    required double lon,
+    required String userId,
+    required String city,
+    double? speed,
+    double? heading,
+  }) async {
+    final uri = Uri.parse('$baseUrl/location/update');
+    final headers = await _getHeaders();
+    final response = await _client.post(
+      uri,
+      headers: headers,
+      body: json.encode({
+        'lat': lat,
+        'lon': lon,
+        'userId': userId,
+        'city': city,
+        if (speed != null) 'speed': speed,
+        if (heading != null) 'heading': heading,
+      }),
+    );
+    return response.statusCode == 200;
   }
 
   void dispose() {

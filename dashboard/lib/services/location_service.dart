@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'api_service.dart';
+
 /// Background GPS location sharing service.
 ///
 /// Periodically reads the device position and writes it to Firestore:
@@ -15,6 +17,7 @@ import 'package:geolocator/geolocator.dart';
 class LocationService {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final ApiService _apiService;
 
   Timer? _timer;
   Position? _lastPosition;
@@ -26,8 +29,10 @@ class LocationService {
   LocationService({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    ApiService? apiService,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _apiService = apiService ?? ApiService();
 
   // ---------------------------------------------------------------------------
   // Public API
@@ -90,6 +95,7 @@ class LocationService {
       await Future.wait([
         _updateUserLocation(userId, position),
         _updateCrowdTile(userId, position),
+        _updateLocationApi(userId, position),
       ]);
     } catch (e) {
       // Swallow errors so the timer keeps running. In a production app you
@@ -107,6 +113,31 @@ class LocationService {
       'speed': position.speed,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  Future<void> _updateLocationApi(String userId, Position position) async {
+    try {
+      final city = await _getUserCity(userId);
+      await _apiService.updateLocation(
+        userId: userId,
+        lat: position.latitude,
+        lon: position.longitude,
+        city: city,
+        speed: position.speed >= 0 ? position.speed : null,
+        heading: position.heading >= 0 ? position.heading : null,
+      );
+    } catch (_) {
+      // Keep direct Firestore tracking alive even if the API is unavailable.
+    }
+  }
+
+  Future<String> _getUserCity(String userId) async {
+    final userDoc = await _firestore.collection('users').doc(userId).get();
+    final city = userDoc.data()?['city'];
+    if (city is String && city.trim().isNotEmpty) {
+      return city.trim();
+    }
+    return 'Unknown';
   }
 
   /// Computes a ~100 m grid tile ID and increments its user count.

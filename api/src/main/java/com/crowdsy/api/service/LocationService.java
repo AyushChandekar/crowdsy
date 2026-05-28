@@ -3,6 +3,7 @@ package com.crowdsy.api.service;
 import com.crowdsy.api.dto.LocationUpdateDTO;
 import com.crowdsy.api.model.CrowdTile;
 import com.google.api.core.ApiFuture;
+import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,16 +24,25 @@ public class LocationService {
     private static final String COLLECTION_CROWD_TILES = "crowd_tiles";
     private static final String COLLECTION_USER_LOCATIONS = "user_locations";
     private static final int GEOHASH_PRECISION = 6;
+    private static final double DEFAULT_LOOKAHEAD_SECONDS = 90.0;
+    private static final double MIN_LOOKAHEAD_METERS = 75.0;
+    private static final double MAX_LOOKAHEAD_METERS = 500.0;
+    private static final long ALERT_COOLDOWN_SECONDS = 300L;
+    private static final double EARTH_RADIUS_METERS = 6_371_000.0;
 
     private final Firestore firestore;
     private final GeohashService geohashService;
+    private final NotificationService notificationService;
 
     @Value("${density.tile.area}")
     private double tileArea;
 
-    public LocationService(Firestore firestore, GeohashService geohashService) {
+    public LocationService(Firestore firestore,
+                           GeohashService geohashService,
+                           NotificationService notificationService) {
         this.firestore = firestore;
         this.geohashService = geohashService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -41,6 +51,11 @@ public class LocationService {
      */
     public CrowdTile updateLocation(LocationUpdateDTO dto) throws ExecutionException, InterruptedException {
         String tileId = geohashService.encode(dto.getLat(), dto.getLon(), GEOHASH_PRECISION);
+        Instant now = Instant.now();
+
+        DocumentReference userLocationRef = firestore.collection(COLLECTION_USER_LOCATIONS)
+                .document(dto.getUserId());
+        DocumentSnapshot previousLocation = userLocationRef.get().get();
 
         // Update user location record
         Map<String, Object> userLocData = new HashMap<>();
@@ -49,12 +64,11 @@ public class LocationService {
         userLocData.put("lon", dto.getLon());
         userLocData.put("city", dto.getCity());
         userLocData.put("tileId", tileId);
-        userLocData.put("updatedAt", Instant.now().toString());
+        userLocData.put("speed", dto.getSpeed());
+        userLocData.put("heading", dto.getHeading());
+        userLocData.put("updatedAt", now.toString());
 
-        firestore.collection(COLLECTION_USER_LOCATIONS)
-                .document(dto.getUserId())
-                .set(userLocData, SetOptions.merge())
-                .get();
+        userLocationRef.set(userLocData, SetOptions.merge()).get();
 
         // Count users in this tile
         ApiFuture<QuerySnapshot> userCountQuery = firestore.collection(COLLECTION_USER_LOCATIONS)
@@ -88,7 +102,7 @@ public class LocationService {
         tileData.put("opencvCount", opencvCount);
         tileData.put("densityLevel", densityLevel);
         tileData.put("densityValue", density);
-        tileData.put("updatedAt", Instant.now().toString());
+        tileData.put("updatedAt", now.toString());
 
         firestore.collection(COLLECTION_CROWD_TILES)
                 .document(tileId)
@@ -99,11 +113,13 @@ public class LocationService {
         Map<String, Object> historyEntry = new HashMap<>();
         historyEntry.put("densityValue", density);
         historyEntry.put("userCount", userCount);
-        historyEntry.put("timestamp", Instant.now().toString());
+        historyEntry.put("timestamp", now.toString());
         firestore.collection(COLLECTION_CROWD_TILES)
                 .document(tileId)
                 .collection("density_history")
                 .add(historyEntry);
+
+        maybeSendCrowdAheadAlert(dto, previousLocation, now);
 
         log.info("Updated tile {} - users: {}, density: {}, level: {}", tileId, userCount, density, densityLevel);
 
@@ -115,8 +131,184 @@ public class LocationService {
                 .opencvCount(opencvCount)
                 .densityLevel(densityLevel)
                 .densityValue(density)
-                .updatedAt(Instant.now())
+                .updatedAt(now)
                 .build();
+    }
+
+    private void maybeSendCrowdAheadAlert(LocationUpdateDTO current,
+                                          DocumentSnapshot previousLocation,
+                                          Instant now) {
+        try {
+            if (!previousLocation.exists()) {
+                return;
+            }
+
+            Double previousLat = getDouble(previousLocation, "lat", "latitude");
+            Double previousLon = getDouble(previousLocation, "lon", "longitude");
+            if (previousLat == null || previousLon == null) {
+                return;
+            }
+
+            double distanceFromLastPoint = distanceMeters(
+                    previousLat, previousLon, current.getLat(), current.getLon());
+            if (distanceFromLastPoint < 3.0) {
+                return;
+            }
+
+            double bearing = resolveBearing(current, previousLat, previousLon);
+            double speed = resolveSpeedMetersPerSecond(current, previousLocation, distanceFromLastPoint, now);
+            double lookaheadMeters = Math.min(
+                    MAX_LOOKAHEAD_METERS,
+                    Math.max(MIN_LOOKAHEAD_METERS, speed * DEFAULT_LOOKAHEAD_SECONDS));
+
+            double[] predictedPoint = destinationPoint(
+                    current.getLat(), current.getLon(), bearing, lookaheadMeters);
+            String predictedTileId = geohashService.encode(
+                    predictedPoint[0], predictedPoint[1], GEOHASH_PRECISION);
+
+            DocumentSnapshot predictedTile = firestore.collection(COLLECTION_CROWD_TILES)
+                    .document(predictedTileId)
+                    .get()
+                    .get();
+            String densityLevel = "GREEN";
+            double densityValue = 0.0;
+            if (predictedTile.exists()) {
+                densityLevel = normalizeDensityLevel(predictedTile.getString("densityLevel"));
+                Double storedDensity = predictedTile.getDouble("densityValue");
+                densityValue = storedDensity != null ? storedDensity : 0.0;
+            }
+
+            String alertKey = predictedTileId + ":" + densityLevel;
+            if (!shouldSendAlert(previousLocation, alertKey, now)) {
+                return;
+            }
+
+            notificationService.sendCrowdAheadAlert(
+                    current.getUserId(),
+                    densityLevel,
+                    predictedPoint[0],
+                    predictedPoint[1],
+                    predictedTileId);
+
+            Map<String, Object> alertData = new HashMap<>();
+            alertData.put("predictedTileId", predictedTileId);
+            alertData.put("predictedLat", predictedPoint[0]);
+            alertData.put("predictedLon", predictedPoint[1]);
+            alertData.put("predictedDensityLevel", densityLevel);
+            alertData.put("predictedDensityValue", densityValue);
+            alertData.put("lastCrowdAheadAlertKey", alertKey);
+            alertData.put("lastCrowdAheadAlertAt", now.toString());
+            firestore.collection(COLLECTION_USER_LOCATIONS)
+                    .document(current.getUserId())
+                    .set(alertData, SetOptions.merge())
+                    .get();
+        } catch (Exception e) {
+            log.warn("Could not evaluate crowd-ahead alert for user {}: {}", current.getUserId(), e.getMessage());
+        }
+    }
+
+    private double resolveBearing(LocationUpdateDTO current, double previousLat, double previousLon) {
+        Double heading = current.getHeading();
+        if (heading != null && heading >= 0.0 && heading <= 360.0) {
+            return heading;
+        }
+        return bearingDegrees(previousLat, previousLon, current.getLat(), current.getLon());
+    }
+
+    private double resolveSpeedMetersPerSecond(LocationUpdateDTO current,
+                                               DocumentSnapshot previousLocation,
+                                               double distanceFromLastPoint,
+                                               Instant now) {
+        Double speed = current.getSpeed();
+        if (speed != null && speed > 0.0) {
+            return speed;
+        }
+
+        Instant previousUpdatedAt = getInstant(previousLocation, "updatedAt");
+        if (previousUpdatedAt != null) {
+            long seconds = Math.max(1L, now.getEpochSecond() - previousUpdatedAt.getEpochSecond());
+            return Math.max(0.1, distanceFromLastPoint / seconds);
+        }
+
+        return 1.4;
+    }
+
+    private boolean shouldSendAlert(DocumentSnapshot previousLocation, String alertKey, Instant now) {
+        String previousAlertKey = previousLocation.getString("lastCrowdAheadAlertKey");
+        Instant previousAlertAt = getInstant(previousLocation, "lastCrowdAheadAlertAt");
+        if (!alertKey.equals(previousAlertKey) || previousAlertAt == null) {
+            return true;
+        }
+
+        long elapsedSeconds = now.getEpochSecond() - previousAlertAt.getEpochSecond();
+        return elapsedSeconds >= ALERT_COOLDOWN_SECONDS;
+    }
+
+    private String normalizeDensityLevel(String densityLevel) {
+        if ("RED".equalsIgnoreCase(densityLevel) || "HIGH".equalsIgnoreCase(densityLevel)) {
+            return "RED";
+        }
+        if ("YELLOW".equalsIgnoreCase(densityLevel) || "MEDIUM".equalsIgnoreCase(densityLevel)) {
+            return "YELLOW";
+        }
+        return "GREEN";
+    }
+
+    private Double getDouble(DocumentSnapshot doc, String primaryField, String fallbackField) {
+        Double value = doc.getDouble(primaryField);
+        if (value != null) {
+            return value;
+        }
+        return doc.getDouble(fallbackField);
+    }
+
+    private Instant getInstant(DocumentSnapshot doc, String field) {
+        Object value = doc.get(field);
+        if (value instanceof String text && !text.isBlank()) {
+            return Instant.parse(text);
+        }
+        if (value instanceof Timestamp timestamp) {
+            return timestamp.toDate().toInstant();
+        }
+        return null;
+    }
+
+    private double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        double phi1 = Math.toRadians(lat1);
+        double phi2 = Math.toRadians(lat2);
+        double deltaPhi = Math.toRadians(lat2 - lat1);
+        double deltaLambda = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(deltaPhi / 2.0) * Math.sin(deltaPhi / 2.0)
+                + Math.cos(phi1) * Math.cos(phi2)
+                * Math.sin(deltaLambda / 2.0) * Math.sin(deltaLambda / 2.0);
+        double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
+        return EARTH_RADIUS_METERS * c;
+    }
+
+    private double bearingDegrees(double lat1, double lon1, double lat2, double lon2) {
+        double phi1 = Math.toRadians(lat1);
+        double phi2 = Math.toRadians(lat2);
+        double deltaLambda = Math.toRadians(lon2 - lon1);
+        double y = Math.sin(deltaLambda) * Math.cos(phi2);
+        double x = Math.cos(phi1) * Math.sin(phi2)
+                - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
+        return (Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0;
+    }
+
+    private double[] destinationPoint(double lat, double lon, double bearingDegrees, double distanceMeters) {
+        double angularDistance = distanceMeters / EARTH_RADIUS_METERS;
+        double bearing = Math.toRadians(bearingDegrees);
+        double phi1 = Math.toRadians(lat);
+        double lambda1 = Math.toRadians(lon);
+
+        double phi2 = Math.asin(Math.sin(phi1) * Math.cos(angularDistance)
+                + Math.cos(phi1) * Math.sin(angularDistance) * Math.cos(bearing));
+        double lambda2 = lambda1 + Math.atan2(
+                Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(phi1),
+                Math.cos(angularDistance) - Math.sin(phi1) * Math.sin(phi2));
+
+        double predictedLon = ((Math.toDegrees(lambda2) + 540.0) % 360.0) - 180.0;
+        return new double[]{Math.toDegrees(phi2), predictedLon};
     }
 
     /**
