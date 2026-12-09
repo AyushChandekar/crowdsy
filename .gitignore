@@ -62,6 +62,9 @@ models/*.h5
 models/*.pkl
 models/*.pt
 models/*.pth
+models/*.safetensors
+models/*.onnx
+*.safetensors
 
 # ======================
 # Misc

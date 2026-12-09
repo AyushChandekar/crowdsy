@@ -7,5 +7,8 @@
 /models/
 *.onnx
 *.ort
+*.safetensors
+*.pt
+*.pth
 *.db
 *.sqlite

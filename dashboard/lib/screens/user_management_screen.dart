@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/firestore_utils.dart';
+
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
 
@@ -143,11 +145,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           );
         }
 
-        final docs = (snapshot.data?.docs ?? [])
-            .where((d) =>
-                (d.data() as Map<String, dynamic>)['verificationStatus'] ==
-                'PENDING')
-            .toList();
+        final docs = (snapshot.data?.docs ?? []).where((d) {
+          final data =
+              (d.data() as Map<String, dynamic>?) ?? const <String, dynamic>{};
+          return data['verificationStatus'] == 'PENDING';
+        }).toList();
 
         if (docs.isEmpty) {
           return Center(
@@ -170,7 +172,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         }
 
         final users = docs.map((d) {
-          final data = d.data() as Map<String, dynamic>;
+          final data = (d.data() as Map<String, dynamic>?) ?? const <String, dynamic>{};
           return {'id': d.id, ...data};
         }).toList();
 
@@ -334,11 +336,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           );
         }
 
-        final docs = (snapshot.data?.docs ?? [])
-            .where((d) =>
-                (d.data() as Map<String, dynamic>)['verificationStatus'] ==
-                'APPROVED')
-            .toList();
+        final docs = (snapshot.data?.docs ?? []).where((d) {
+          final data =
+              (d.data() as Map<String, dynamic>?) ?? const <String, dynamic>{};
+          return data['verificationStatus'] == 'APPROVED';
+        }).toList();
 
         if (docs.isEmpty) {
           return Center(
@@ -361,7 +363,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         }
 
         final users = docs.map((d) {
-          final data = d.data() as Map<String, dynamic>;
+          final data = (d.data() as Map<String, dynamic>?) ??
+              const <String, dynamic>{};
           return {'id': d.id, ...data};
         }).toList();
 

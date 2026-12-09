@@ -67,7 +67,12 @@ The `.env` file is not currently consumed for Supabase/Firebase integration; the
 
 ## Model placement and conversion blocker
 
-Place model files under `backend/models/` only after supplying the original PET architecture, trained checkpoint/weights, normalization and resize/crop pipeline, expected input/output tensor names/shapes, and redistribution rights. Keep those files out of Git; `backend/models/` is ignored. Export the *same trained weights and preprocessing* to ONNX, validate outputs against a reference dataset, and record the SHA-256 and opset. The current repo contains no PET weights to convert, and this code does not provide an ONNX exporter or runtime adapter. No dummy model/predictions are enabled.
+Place model files under `backend/models/` only after supplying the original PET architecture, trained checkpoint/weights, normalization and resize/crop pipeline, expected input/output tensor names/shapes, and redistribution rights. Keep those files out of Git; `backend/models/` is ignored.
+
+- **If you have a PET `.safetensors` checkpoint:** put it at `backend/models/pet.safetensors` (or similar). This location is gitignored and is the expected local drop-in path (`PET_MODEL_PATH` in `backend/.env.example`). **This does not enable crowd counting by itself.** The Rust backend currently has no PET inference runtime/wiring, and there is no Flutter image-count screen calling it. A `.safetensors` file is a weights format (typically PyTorch/Hugging Face), not a runnable inference bundle.
+- **To actually use it for the crowd/image count feature:** you still need (1) the matching PET model architecture/code, (2) the exact preprocessing and output-decoding contract used during training, (3) a verified export to ONNX (or another runtime the Rust backend actually loads), and (4) backend inference code plus a Flutter/UI or API flow that submits an image and displays the count. Until then, `/api/crowd/estimate` and `/ml/predict` intentionally return `501 Not Implemented`.
+
+Export the *same trained weights and preprocessing* to ONNX, validate outputs against a reference dataset, and record the SHA-256 and opset. The current repo contains no PET weights to convert, and this code does not provide an ONNX exporter or runtime adapter. No dummy model/predictions are enabled.
 
 CPU-only inference should be the baseline on the i5/32 GB system; the RTX 3050 is optional and must not become a runtime requirement. The 200 MB model, if supplied, should be loaded once, use bounded intra-op threads, and process bounded batches. ONNX operator support/provider compatibility cannot be assessed until the actual model is available.
 

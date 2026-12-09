@@ -182,8 +182,66 @@ fn geohash(lat: f64, lon: f64) -> String {
     result
 }
 
+fn configured_model_path() -> Option<String> {
+    env::var("PET_MODEL_PATH")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| env::var("PET_ONNX_PATH").ok().filter(|v| !v.trim().is_empty()))
+}
+
+fn discover_model_file() -> Option<String> {
+    if let Some(path) = configured_model_path() {
+        return Some(path);
+    }
+    // Common local locations (reported for operator clarity; not loaded).
+    for candidate in [
+        "models/pet.safetensors",
+        "models/pet.onnx",
+        "models/model.safetensors",
+        "models/model.onnx",
+        "backend/models/pet.safetensors",
+        "backend/models/pet.onnx",
+    ] {
+        if std::path::Path::new(candidate).exists() {
+            return Some(candidate.to_string());
+        }
+    }
+    None
+}
+
+fn model_status() -> Value {
+    let configured = configured_model_path();
+    let discovered = discover_model_file();
+    let path = configured.clone().or(discovered.clone());
+    let exists = path
+        .as_deref()
+        .map(|p| std::path::Path::new(p).exists())
+        .unwrap_or(false);
+    let is_safetensors = path
+        .as_deref()
+        .map(|p| p.to_ascii_lowercase().ends_with(".safetensors"))
+        .unwrap_or(false);
+    json!({
+        "configuredPath": configured,
+        "detectedPath": discovered,
+        "exists": exists,
+        "inferenceWired": false,
+        "supportedRuntime": "ONNX Runtime (planned, not implemented)",
+        "notes": if is_safetensors {
+            "A .safetensors model file was found/configured, but this Rust backend has no PET inference runtime. Convert the model to ONNX (with matching preprocessing/postprocessing) and implement the ONNX Runtime loading path before using it for crowd estimation."
+        } else {
+            "No runnable PET inference is wired. Place PET model weights under backend/models/ (e.g. backend/models/pet.safetensors or backend/models/pet.onnx) and implement the verified preprocessing + inference pipeline before enabling estimates."
+        }
+    })
+}
+
 async fn health() -> Json<Value> {
-    Json(json!({"status":"ok", "service":"crowdsy-backend", "timestamp":Utc::now()}))
+    Json(json!({
+        "status":"ok",
+        "service":"crowdsy-backend",
+        "timestamp":Utc::now(),
+        "model": model_status()
+    }))
 }
 async fn update_location(State(state): State<Shared>, Json(body): Json<LocationUpdate>) -> impl IntoResponse {
     if !valid_coord(body.lat, body.lon) { return (StatusCode::BAD_REQUEST, Json(json!({"error":"Invalid latitude or longitude"}))); }
@@ -211,21 +269,43 @@ async fn list_tiles(State(state): State<Shared>, Query(bounds): Query<Bounds>) -
     (StatusCode::OK, Json(json!(tiles)))
 }
 async fn predict_tile(Path(tile_id): Path<String>) -> impl IntoResponse {
-    (StatusCode::NOT_IMPLEMENTED, Json(json!({"error":"Model-backed prediction is unavailable: PET model weights and the verified ONNX pipeline are not present. No fallback prediction is generated.","tileId":tile_id})))
+    (
+        StatusCode::NOT_IMPLEMENTED,
+        Json(json!({
+            "error": "Model-backed prediction is unavailable: PET model inference is not wired into this Rust backend. No fallback prediction is generated.",
+            "tileId": tile_id,
+            "model": model_status(),
+            "expectedModelLocation": "backend/models/ (e.g. backend/models/pet.safetensors or backend/models/pet.onnx)"
+        })),
+    )
 }
 async fn estimate_crowd(mut multipart: Multipart) -> impl IntoResponse {
     while let Ok(Some(field)) = multipart.next_field().await {
         if field.name() == Some("file") {
             if field.bytes().await.map(|b| !b.is_empty()).unwrap_or(false) {
                 // No pretrained detector ships with this repository; avoid claiming a fabricated count.
-                return (StatusCode::NOT_IMPLEMENTED, Json(json!({"error":"Crowd image estimation needs a configured detector model; no model is bundled with this service."})));
+                return (
+                    StatusCode::NOT_IMPLEMENTED,
+                    Json(json!({
+                        "error": "Crowd image estimation is not wired: a PET model file alone is not enough. The backend needs a verified inference pipeline (preprocessing, model runtime, and output decoding).",
+                        "model": model_status(),
+                        "expectedModelLocation": "backend/models/ (e.g. backend/models/pet.safetensors or backend/models/pet.onnx)"
+                    })),
+                );
             }
         }
     }
     (StatusCode::BAD_REQUEST, Json(json!({"error":"Image file is required"})))
 }
 async fn model_service_unavailable() -> impl IntoResponse {
-    (StatusCode::NOT_IMPLEMENTED, Json(json!({"error":"PET ONNX inference is not configured; no model weights are included and no synthetic output is returned."})))
+    (
+        StatusCode::NOT_IMPLEMENTED,
+        Json(json!({
+            "error": "PET inference is not configured. This backend does not load .safetensors/.onnx weights yet, so no synthetic output is returned.",
+            "model": model_status(),
+            "expectedModelLocation": "backend/models/ (e.g. backend/models/pet.safetensors or backend/models/pet.onnx)"
+        })),
+    )
 }
 async fn route_service_unavailable() -> impl IntoResponse {
     (StatusCode::NOT_IMPLEMENTED, Json(json!({"error":"The Rust road-routing adapter is not implemented. Use the existing Flutter OSRM route service; no straight-line route is returned here."})))

@@ -542,7 +542,14 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
               }
 
               final alerts = docs
-                  .map((d) => AlertBroadcast.fromFirestore(d))
+                  .map((d) {
+                    try {
+                      return AlertBroadcast.fromFirestore(d);
+                    } catch (_) {
+                      return null;
+                    }
+                  })
+                  .whereType<AlertBroadcast>()
                   .toList();
               alerts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 

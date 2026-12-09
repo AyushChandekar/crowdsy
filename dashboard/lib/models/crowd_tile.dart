@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/firestore_utils.dart';
+
 class CrowdTile {
   final String tileId;
   final double lat;
@@ -22,16 +24,18 @@ class CrowdTile {
   });
 
   factory CrowdTile.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
     return CrowdTile(
       tileId: doc.id,
       lat: (data['lat'] as num?)?.toDouble() ?? 0.0,
       lon: (data['lon'] as num?)?.toDouble() ?? 0.0,
       userCount: (data['userCount'] as num?)?.toInt() ?? 0,
       opencvCount: (data['opencvCount'] as num?)?.toInt() ?? 0,
-      densityLevel: data['densityLevel'] ?? 'LOW',
+      densityLevel: (data['densityLevel'] as String?)?.trim().isNotEmpty == true
+          ? (data['densityLevel'] as String).trim()
+          : 'LOW',
       densityValue: (data['densityValue'] as num?)?.toDouble() ?? 0.0,
-      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: parseDateTimeOrNow(data['updatedAt']),
     );
   }
 
@@ -42,11 +46,11 @@ class CrowdTile {
       lon: (json['lon'] as num?)?.toDouble() ?? 0.0,
       userCount: (json['userCount'] as num?)?.toInt() ?? 0,
       opencvCount: (json['opencvCount'] as num?)?.toInt() ?? 0,
-      densityLevel: json['densityLevel'] ?? 'LOW',
+      densityLevel: (json['densityLevel'] as String?)?.trim().isNotEmpty == true
+          ? (json['densityLevel'] as String).trim()
+          : 'LOW',
       densityValue: (json['densityValue'] as num?)?.toDouble() ?? 0.0,
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.tryParse(json['updatedAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      updatedAt: parseDateTimeOrNow(json['updatedAt']),
     );
   }
 

@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/firestore_utils.dart';
+
 class SOSRequest {
   final String sosId;
   final String userId;
@@ -26,35 +28,33 @@ class SOSRequest {
   });
 
   factory SOSRequest.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
     return SOSRequest(
       sosId: doc.id,
-      userId: data['userId'] ?? '',
-      emergencyType: data['emergencyType'] ?? 'UNKNOWN',
+      userId: (data['userId'] ?? '').toString(),
+      emergencyType: (data['emergencyType'] ?? 'UNKNOWN').toString(),
       lat: (data['lat'] as num?)?.toDouble() ?? 0.0,
       lon: (data['lon'] as num?)?.toDouble() ?? 0.0,
-      city: data['city'] ?? '',
-      status: data['status'] ?? 'NEW',
-      smsStatus: data['smsStatus'] ?? 'PENDING',
-      whatsappStatus: data['whatsappStatus'] ?? 'PENDING',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      city: (data['city'] ?? '').toString(),
+      status: (data['status'] ?? 'NEW').toString(),
+      smsStatus: (data['smsStatus'] ?? 'PENDING').toString(),
+      whatsappStatus: (data['whatsappStatus'] ?? 'PENDING').toString(),
+      createdAt: parseDateTimeOrNow(data['createdAt']),
     );
   }
 
   factory SOSRequest.fromJson(Map<String, dynamic> json) {
     return SOSRequest(
-      sosId: json['sosId'] ?? json['id'] ?? '',
-      userId: json['userId'] ?? '',
-      emergencyType: json['emergencyType'] ?? 'UNKNOWN',
+      sosId: (json['sosId'] ?? json['id'] ?? '').toString(),
+      userId: (json['userId'] ?? '').toString(),
+      emergencyType: (json['emergencyType'] ?? 'UNKNOWN').toString(),
       lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
       lon: (json['lon'] as num?)?.toDouble() ?? 0.0,
-      city: json['city'] ?? '',
-      status: json['status'] ?? 'NEW',
-      smsStatus: json['smsStatus'] ?? 'PENDING',
-      whatsappStatus: json['whatsappStatus'] ?? 'PENDING',
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
+      city: (json['city'] ?? '').toString(),
+      status: (json['status'] ?? 'NEW').toString(),
+      smsStatus: (json['smsStatus'] ?? 'PENDING').toString(),
+      whatsappStatus: (json['whatsappStatus'] ?? 'PENDING').toString(),
+      createdAt: parseDateTimeOrNow(json['createdAt']),
     );
   }
 

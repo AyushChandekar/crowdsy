@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../utils/firestore_utils.dart';
 
 class ChatsListScreen extends StatelessWidget {
   const ChatsListScreen({super.key});
@@ -44,19 +45,28 @@ class ChatsListScreen extends StatelessWidget {
                   .where('participants', arrayContains: uid)
                   .snapshots(),
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting &&
-                    !snapshot.hasData) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      'Unable to load conversations.',
+                      style: TextStyle(color: Colors.red.shade300),
+                    ),
+                  );
+                }
+
                 final docs = snapshot.data?.docs ?? [];
+
                 if (docs.isEmpty) {
                   return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.chat_bubble_outline,
-                            size: 64,
+                        Icon(Icons.chat_bubble_outline_rounded,
+                            size: 48,
                             color: Colors.white.withValues(alpha: 0.2)),
                         const SizedBox(height: 16),
                         Text(
@@ -79,15 +89,17 @@ class ChatsListScreen extends StatelessWidget {
                   );
                 }
 
-                // Sort by lastMessageAt client-side
+                // Sort by lastMessageAt client-side (supports Timestamp or String).
                 final sorted = docs.toList()
                   ..sort((a, b) {
-                    final aTime =
-                        (a.data() as Map<String, dynamic>)['lastMessageAt']
-                            as Timestamp?;
-                    final bTime =
-                        (b.data() as Map<String, dynamic>)['lastMessageAt']
-                            as Timestamp?;
+                    final aData =
+                        (a.data() as Map<String, dynamic>?) ?? const {};
+                    final bData =
+                        (b.data() as Map<String, dynamic>?) ?? const {};
+                    final aTime = parseDateTime(aData['lastMessageAt']) ??
+                        parseDateTime(aData['createdAt']);
+                    final bTime = parseDateTime(bData['lastMessageAt']) ??
+                        parseDateTime(bData['createdAt']);
                     if (aTime == null && bTime == null) return 0;
                     if (aTime == null) return 1;
                     if (bTime == null) return -1;
@@ -98,7 +110,8 @@ class ChatsListScreen extends StatelessWidget {
                   itemCount: sorted.length,
                   itemBuilder: (context, index) {
                     final data =
-                        sorted[index].data() as Map<String, dynamic>;
+                        (sorted[index].data() as Map<String, dynamic>?) ??
+                            const <String, dynamic>{};
                     final chatId = sorted[index].id;
                     final participants =
                         data['participants'] as List<dynamic>? ?? [];
@@ -113,7 +126,8 @@ class ChatsListScreen extends StatelessWidget {
                         names[otherUid]?.toString() ?? 'Unknown';
                     final lastMsg =
                         data['lastMessage']?.toString() ?? 'No messages';
-                    final lastTime = data['lastMessageAt'] as Timestamp?;
+                    final lastTime = parseDateTime(data['lastMessageAt']) ??
+                        parseDateTime(data['createdAt']);
                     final status = data['status']?.toString() ?? 'active';
 
                     return Container(
@@ -161,7 +175,7 @@ class ChatsListScreen extends StatelessWidget {
                           children: [
                             if (lastTime != null)
                               Text(
-                                _formatTime(lastTime.toDate()),
+                                _formatTime(lastTime),
                                 style: TextStyle(
                                   color: Colors.grey.shade500,
                                   fontSize: 11,
