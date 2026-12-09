@@ -81,6 +81,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
         _originLonCtrl.text = position.longitude.toStringAsFixed(6);
         _fetchingLocation = false;
       });
+      _mapController.move(loc, 15);
     } catch (e) {
       if (!mounted) return;
       setState(() => _fetchingLocation = false);
@@ -101,6 +102,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
       setState(() {
         _originPoint = LatLng(lat, lon);
         _useMyLocation = false;
+        _routeResult = null;
       });
     }
   }
@@ -112,6 +114,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
       setState(() {
         _destinationPoint = LatLng(lat, lon);
         _settingDestinationByTap = false;
+        _routeResult = null;
       });
     }
   }
@@ -123,6 +126,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
         _destLatCtrl.text = point.latitude.toStringAsFixed(6);
         _destLonCtrl.text = point.longitude.toStringAsFixed(6);
         _settingDestinationByTap = false;
+        _routeResult = null;
       });
     }
   }
@@ -220,7 +224,15 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
       builder: (context, snapshot) {
         final tiles = snapshot.hasData
             ? snapshot.data!.docs
-                .map((doc) => CrowdTile.fromFirestore(doc))
+                .map((doc) {
+                  try {
+                    return CrowdTile.fromFirestore(doc);
+                  } catch (_) {
+                    return null;
+                  }
+                })
+                .whereType<CrowdTile>()
+                .where((tile) => tile.userCount > 0 || tile.opencvCount > 0)
                 .toList()
             : <CrowdTile>[];
 

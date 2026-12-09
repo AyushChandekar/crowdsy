@@ -63,9 +63,14 @@ class LocationService {
     _tracking = false;
 
     // Decrement the tile we were counted in, if any.
-    await _removeFromPreviousTile();
-    _previousTileId = null;
-    _lastPosition = null;
+    try {
+      await _removeFromPreviousTile();
+    } catch (_) {
+      // Best-effort cleanup; stale presence will age out on the backend side.
+    } finally {
+      _previousTileId = null;
+      _lastPosition = null;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -135,9 +140,14 @@ class LocationService {
           users.add(userId);
         }
 
+        final newCount = users.length;
+        final opencvCount = (data['opencvCount'] as num?)?.toInt() ?? 0;
+
         tx.update(tileRef, {
-          'userCount': users.length,
+          'userCount': newCount,
           'trackedUsers': users,
+          'densityLevel': _densityLevelForCount(newCount),
+          'densityValue': (newCount + opencvCount) / 10000.0,
           'updatedAt': FieldValue.serverTimestamp(),
         });
       } else {
@@ -146,13 +156,16 @@ class LocationService {
         final centerLat = int.parse(parts[0]) / 100.0;
         final centerLon = int.parse(parts[1]) / 100.0;
 
+        const newCount = 1;
+        const opencvCount = 0;
+
         tx.set(tileRef, {
           'lat': centerLat,
           'lon': centerLon,
-          'userCount': 1,
-          'opencvCount': 0,
-          'densityLevel': 'LOW',
-          'densityValue': 0.0,
+          'userCount': newCount,
+          'opencvCount': opencvCount,
+          'densityLevel': _densityLevelForCount(newCount),
+          'densityValue': (newCount + opencvCount) / 10000.0,
           'trackedUsers': [userId],
           'updatedAt': FieldValue.serverTimestamp(),
         });
@@ -180,10 +193,14 @@ class LocationService {
           List<dynamic>.from(data['trackedUsers'] ?? []);
 
       users.remove(userId);
+      final newCount = users.length;
+      final opencvCount = (data['opencvCount'] as num?)?.toInt() ?? 0;
 
       tx.update(tileRef, {
-        'userCount': users.length,
+        'userCount': newCount,
         'trackedUsers': users,
+        'densityLevel': _densityLevelForCount(newCount),
+        'densityValue': (newCount + opencvCount) / 10000.0,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
@@ -197,6 +214,13 @@ class LocationService {
   /// latitudes). For finer grids multiply by 1000 instead.
   String _computeTileId(double lat, double lon) {
     return '${(lat * 100).round()}_${(lon * 100).round()}';
+  }
+
+  /// Matches the backend/schema user-count bands (0-30 / 31-70 / >70).
+  String _densityLevelForCount(int userCount) {
+    if (userCount <= 30) return 'GREEN';
+    if (userCount <= 70) return 'YELLOW';
+    return 'RED';
   }
 
   /// Requests location permissions, returning `true` when granted.

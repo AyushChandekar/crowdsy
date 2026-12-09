@@ -715,8 +715,16 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
           );
         }
 
-        final reports =
-            docs.map((d) => LostPersonReport.fromFirestore(d)).toList();
+        final reports = docs
+            .map((d) {
+              try {
+                return LostPersonReport.fromFirestore(d);
+              } catch (_) {
+                return null;
+              }
+            })
+            .whereType<LostPersonReport>()
+            .toList();
         reports.sort((a, b) => b.reportId.compareTo(a.reportId));
 
         return _buildReportsGrid(reports, isAdmin: isAdmin);
@@ -754,8 +762,16 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
           );
         }
 
-        final reports =
-            docs.map((d) => LostPersonReport.fromFirestore(d)).toList();
+        final reports = docs
+            .map((d) {
+              try {
+                return LostPersonReport.fromFirestore(d);
+              } catch (_) {
+                return null;
+              }
+            })
+            .whereType<LostPersonReport>()
+            .toList();
         reports.sort((a, b) => b.reportId.compareTo(a.reportId));
 
         return _buildReportsGrid(reports, isAdmin: isAdmin);

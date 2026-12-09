@@ -265,7 +265,15 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
       builder: (context, snapshot) {
         final tiles = snapshot.hasData
             ? snapshot.data!.docs
-                .map((doc) => CrowdTile.fromFirestore(doc))
+                .map((doc) {
+                  try {
+                    return CrowdTile.fromFirestore(doc);
+                  } catch (_) {
+                    return null;
+                  }
+                })
+                .whereType<CrowdTile>()
+                .where((tile) => tile.userCount > 0 || tile.opencvCount > 0)
                 .toList()
             : <CrowdTile>[];
 

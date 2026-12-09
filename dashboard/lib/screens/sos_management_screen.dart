@@ -73,7 +73,15 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
       (snapshot) {
         if (mounted) {
           final requests = snapshot.docs
-              .map((doc) => SOSRequest.fromFirestore(doc))
+              .map((doc) {
+                try {
+                  return SOSRequest.fromFirestore(doc);
+                } catch (e) {
+                  debugPrint('SOS parse error (${doc.id}): $e');
+                  return null;
+                }
+              })
+              .whereType<SOSRequest>()
               .toList();
           requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
           setState(() => _sosRequests = requests);
@@ -670,11 +678,11 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           );
         }
 
-        final docs = (snapshot.data?.docs ?? [])
-            .where((d) =>
-                (d.data() as Map<String, dynamic>)['verificationStatus'] ==
-                'APPROVED')
-            .toList();
+        final docs = (snapshot.data?.docs ?? []).where((d) {
+          final data =
+              (d.data() as Map<String, dynamic>?) ?? const <String, dynamic>{};
+          return data['verificationStatus'] == 'APPROVED';
+        }).toList();
         if (docs.isEmpty) {
           return Center(
             child: Column(
@@ -698,7 +706,8 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
         return ListView.builder(
           itemCount: docs.length,
           itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
+            final data = (docs[index].data() as Map<String, dynamic>?) ??
+                const <String, dynamic>{};
             final name = data['name'] ?? 'Unknown';
             final email = data['email'] ?? '';
             final serviceType = data['serviceType'] ?? '';

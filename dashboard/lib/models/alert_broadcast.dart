@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/firestore_utils.dart';
+
 class AlertBroadcast {
   final String alertId;
   final String title;
@@ -22,31 +24,29 @@ class AlertBroadcast {
   });
 
   factory AlertBroadcast.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
     return AlertBroadcast(
       alertId: doc.id,
-      title: data['title'] ?? '',
-      message: data['message'] ?? '',
-      targetCity: data['targetCity'] ?? '',
-      targetZone: data['targetZone'] ?? '',
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      createdBy: data['createdBy'] ?? '',
-      createdByName: data['createdByName'] ?? '',
+      title: (data['title'] ?? '').toString(),
+      message: (data['message'] ?? '').toString(),
+      targetCity: (data['targetCity'] ?? '').toString(),
+      targetZone: (data['targetZone'] ?? '').toString(),
+      createdAt: parseDateTimeOrNow(data['createdAt']),
+      createdBy: (data['createdBy'] ?? '').toString(),
+      createdByName: (data['createdByName'] ?? '').toString(),
     );
   }
 
   factory AlertBroadcast.fromJson(Map<String, dynamic> json) {
     return AlertBroadcast(
-      alertId: json['alertId'] ?? json['id'] ?? '',
-      title: json['title'] ?? '',
-      message: json['message'] ?? '',
-      targetCity: json['targetCity'] ?? '',
-      targetZone: json['targetZone'] ?? '',
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
-          : DateTime.now(),
-      createdBy: json['createdBy'] ?? '',
-      createdByName: json['createdByName'] ?? '',
+      alertId: (json['alertId'] ?? json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      message: (json['message'] ?? '').toString(),
+      targetCity: (json['targetCity'] ?? '').toString(),
+      targetZone: (json['targetZone'] ?? '').toString(),
+      createdAt: parseDateTimeOrNow(json['createdAt']),
+      createdBy: (json['createdBy'] ?? '').toString(),
+      createdByName: (json['createdByName'] ?? '').toString(),
     );
   }
 

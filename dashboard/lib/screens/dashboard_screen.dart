@@ -188,7 +188,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         int redCount = 0;
 
         for (final doc in docs) {
-          final data = doc.data() as Map<String, dynamic>;
+          final data = (doc.data() as Map<String, dynamic>?) ?? const <String, dynamic>{};
           final level =
               (data['densityLevel'] as String?)?.toUpperCase() ?? '';
           switch (level) {

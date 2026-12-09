@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/firestore_utils.dart';
+
 class ChatMessage {
   final String id;
   final String senderId;
@@ -24,17 +26,17 @@ class ChatMessage {
   });
 
   factory ChatMessage.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
     return ChatMessage(
       id: doc.id,
-      senderId: data['senderId'] ?? '',
-      senderName: data['senderName'] ?? '',
-      senderRole: data['senderRole'] ?? '',
-      text: data['text'] ?? '',
-      type: data['type'] ?? 'text',
+      senderId: (data['senderId'] ?? '').toString(),
+      senderName: (data['senderName'] ?? '').toString(),
+      senderRole: (data['senderRole'] ?? '').toString(),
+      text: (data['text'] ?? '').toString(),
+      type: (data['type'] ?? 'text').toString(),
       lat: (data['lat'] as num?)?.toDouble(),
       lon: (data['lon'] as num?)?.toDouble(),
-      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      createdAt: parseDateTimeOrNow(data['createdAt']),
     );
   }
 

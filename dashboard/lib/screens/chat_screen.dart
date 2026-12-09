@@ -292,8 +292,16 @@ class _ChatScreenState extends State<ChatScreen> {
                   );
                 }
 
-                final messages =
-                    docs.map((d) => ChatMessage.fromFirestore(d)).toList();
+                final messages = docs
+                    .map((d) {
+                      try {
+                        return ChatMessage.fromFirestore(d);
+                      } catch (_) {
+                        return null;
+                      }
+                    })
+                    .whereType<ChatMessage>()
+                    .toList();
 
                 WidgetsBinding.instance
                     .addPostFrameCallback((_) => _scrollToBottom());

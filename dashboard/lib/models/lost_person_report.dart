@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/firestore_utils.dart';
+
 class LostPersonReport {
   final String reportId;
   final String reporterUserId;
@@ -28,37 +30,35 @@ class LostPersonReport {
   });
 
   factory LostPersonReport.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
     return LostPersonReport(
       reportId: doc.id,
-      reporterUserId: data['reporterUserId'] ?? '',
-      reporterName: data['reporterName'] ?? '',
-      name: data['name'] ?? '',
-      description: data['description'] ?? '',
-      imageUrl: data['imageUrl'] ?? '',
+      reporterUserId: (data['reporterUserId'] ?? '').toString(),
+      reporterName: (data['reporterName'] ?? '').toString(),
+      name: (data['name'] ?? '').toString(),
+      description: (data['description'] ?? '').toString(),
+      imageUrl: (data['imageUrl'] ?? '').toString(),
       lat: (data['lat'] as num?)?.toDouble() ?? 0.0,
       lon: (data['lon'] as num?)?.toDouble() ?? 0.0,
-      city: data['city'] ?? '',
-      status: data['status'] ?? 'PENDING',
-      approvedAt: (data['approvedAt'] as Timestamp?)?.toDate(),
+      city: (data['city'] ?? '').toString(),
+      status: (data['status'] ?? 'PENDING').toString(),
+      approvedAt: parseDateTime(data['approvedAt']),
     );
   }
 
   factory LostPersonReport.fromJson(Map<String, dynamic> json) {
     return LostPersonReport(
-      reportId: json['reportId'] ?? json['id'] ?? '',
-      reporterUserId: json['reporterUserId'] ?? '',
-      reporterName: json['reporterName'] ?? '',
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
-      imageUrl: json['imageUrl'] ?? '',
+      reportId: (json['reportId'] ?? json['id'] ?? '').toString(),
+      reporterUserId: (json['reporterUserId'] ?? '').toString(),
+      reporterName: (json['reporterName'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      imageUrl: (json['imageUrl'] ?? '').toString(),
       lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
       lon: (json['lon'] as num?)?.toDouble() ?? 0.0,
-      city: json['city'] ?? '',
-      status: json['status'] ?? 'PENDING',
-      approvedAt: json['approvedAt'] != null
-          ? DateTime.tryParse(json['approvedAt'].toString())
-          : null,
+      city: (json['city'] ?? '').toString(),
+      status: (json['status'] ?? 'PENDING').toString(),
+      approvedAt: parseDateTime(json['approvedAt']),
     );
   }
 
