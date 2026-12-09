@@ -1,10 +1,11 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+# Rust
+/target/
 
-# Virtual environments
-.venv
+# Local secrets, model artifacts, and runtime data
+.env
+/secrets/
+/models/
+*.onnx
+*.ort
+*.db
+*.sqlite

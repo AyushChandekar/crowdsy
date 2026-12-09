@@ -1,15 +1,17 @@
 # ======================
-# Python
+# Rust
 # ======================
+/target/
+backend/target/
+
+# Legacy Python artifacts (the backend is Rust)
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
-*.egg
-dist/
-build/
 .venv/
 venv/
+
+# Local environment and secrets
 .env
 *.whl
 
@@ -30,6 +32,8 @@ yarn-error.log*
 # Firebase
 # ======================
 serviceAccountKey.json
+*service-account*.json
+backend/secrets/
 .firebase/
 firebase-debug.log
 firestore-debug.log
