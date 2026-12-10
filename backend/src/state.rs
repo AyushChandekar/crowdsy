@@ -20,7 +20,7 @@ pub struct AppState {
     pub db: Option<PgPool>,
     pub firebase: Arc<FirebaseClient>,
     pub http: reqwest::Client,
-    /// PET ONNX engine (`None` when the model file is absent / feature off).
+    /// Native PET engine (`None` when the checkpoint is absent / feature off).
     pub pet: Arc<Option<PetEngine>>,
 }
 

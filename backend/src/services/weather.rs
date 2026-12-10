@@ -125,9 +125,9 @@ impl WeatherService {
                 ("longitude", lon.to_string()),
                 (
                     "current",
-                    "temperature_2m,relative_humidity_2m,rain,uv_index",
+                    "temperature_2m,relative_humidity_2m,rain,uv_index".to_string(),
                 ),
-                ("timezone", "auto"),
+                ("timezone", "auto".to_string()),
             ])
             .send()
             .await?;
@@ -169,8 +169,8 @@ impl WeatherService {
             .query(&[
                 ("latitude", lat.to_string()),
                 ("longitude", lon.to_string()),
-                ("current", "us_aqi"),
-                ("timezone", "auto"),
+                ("current", "us_aqi".to_string()),
+                ("timezone", "auto".to_string()),
             ])
             .timeout(Duration::from_secs(10))
             .send()
@@ -194,7 +194,7 @@ impl WeatherService {
 /// Environmental risk score (0–1) — exact port of the Java `WeatherService`
 /// thresholds: extreme temperature, humidity, rainfall, AQI and UV.
 pub fn weather_risk_score(r: &WeatherReading) -> f64 {
-    let mut score = 0.0;
+    let mut score = 0.0_f64;
 
     if r.temperature > 40.0 {
         score += 0.3;

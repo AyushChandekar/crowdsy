@@ -3,6 +3,8 @@
 pub mod geohash;
 pub mod movement;
 pub mod pet;
+#[cfg(feature = "native-pet")]
+pub mod pet_native;
 pub mod prediction;
 pub mod routing;
 pub mod storage;

@@ -74,7 +74,7 @@ pub async fn predict_density(
     }))
 }
 
-/// POST /api/crowd/estimate — PET ONNX crowd counting from an uploaded image.
+/// POST /api/crowd/estimate — native Rust PET crowd counting from an uploaded image.
 /// Response keys (`personCount`, `points`, …) match the old Python service.
 pub async fn estimate_crowd(
     State(state): State<AppState>,
@@ -117,9 +117,9 @@ pub async fn estimate_crowd(
             .as_ref()
             .as_ref()
             .ok_or_else(|| AppError::Unavailable(
-                "PET model not loaded — place pet.onnx under backend/models/ and see \
-                 README 'Model setup' (or start the backend without the onnx feature \
-                 to disable this endpoint)"
+                "PET model not loaded — place PET_Finetuned.safetensors under \
+                 backend/countModel/ or set PET_MODEL_PATH; see README 'Model setup' \
+                 (or build without the native-pet feature to disable this endpoint)"
                     .into(),
             ))?;
         engine.estimate(&bytes)

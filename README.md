@@ -12,7 +12,7 @@ have been removed — no Java, no Python, no Node functions at runtime.
 ```
 ┌──────────────────────────┐        ┌──────────────────────────────────────┐
 │  Flutter app (dashboard) │  HTTP  │  Rust backend (backend/)  :8080     │
-│  Web / Android / iOS     │───────▶│  axum · PostGIS · ONNX Runtime ·    │
+│  Web / Android / iOS     │───────▶│  axum · PostGIS · Candle (native PET)│
 │  Firebase Auth (login)   │ Bearer │  FCM v1 · Twilio · OpenWeatherMap   │
 └───────────┬──────────────┘ ID token└──────────┬───────────────────────────┘
             │                                    │
@@ -40,7 +40,7 @@ full feature-by-feature migration audit.
 4. [Run](#4-run)
 5. [Testing](#5-testing)
 6. [API surface](#6-api-surface)
-7. [Model setup (PET → ONNX)](#7-model-setup-pet--onnx)
+7. [Model setup (native PET SafeTensors)](#7-model-setup-native-pet-safetensors)
 8. [Architecture details](#8-architecture-details)
 9. [Troubleshooting](#9-troubleshooting)
 10. [GitHub workflow](#10-github-workflow)
@@ -53,11 +53,11 @@ full feature-by-feature migration audit.
 
 | Path | What it is |
 |---|---|
-| `backend/` | **The Rust backend** (axum + sqlx + ONNX Runtime). Single service for all APIs, business rules, jobs and inference. |
+| `backend/` | **The Rust backend** (axum + sqlx + native Candle PET inference). Single service for APIs, business rules, jobs and inference. |
 | `backend/migrations/` | SQL migrations (PostGIS schema) — applied automatically at startup. |
-| `backend/models/` | Where `pet.onnx` goes (git-ignored; you export it once). |
+| `backend/countModel/` | Put `PET_Finetuned.safetensors` here (git-ignored; loaded directly by Rust). |
 | `dashboard/` | The Flutter app (Web + Android + iOS) — UI unchanged; API integration now targets the Rust backend. |
-| `tools/pet_export/` | One-time PyTorch → ONNX export for the PET crowd model. |
+| `tools/pet_export/` | Original Python PET reference code, retained for comparison; not used by the Rust build or runtime. |
 | `firebase/` | Firestore rules + Firebase Hosting config (identity data only). |
 | `scripts/` | Windows PowerShell setup/run scripts. |
 | `seed_admin.js` | Seeds the first admin user into Firebase Auth + Firestore. |
@@ -73,10 +73,9 @@ full feature-by-feature migration audit.
 | [Flutter SDK](https://docs.flutter.dev/get-started/install/windows) ≥ 3.16 | app | `winget install Google.Flutter` |
 | Git | everything | |
 | Node.js (optional) | `seed_admin.js` only | `npm install` at repo root |
-| Python 3.10+ (optional, **one-time**) | PET model export only | not needed after export |
 | Android platform-tools (optional) | mobile runs | `winget install Google.PlatformTools` |
 
-**No Java. No Python at runtime. No paid services required.**
+**No Java. No Python or ONNX conversion is required for PET inference. No paid services required.**
 
 ---
 
@@ -89,7 +88,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 
 Re-running is always safe. The script:
 
-* checks cargo / flutter / git / python,
+* checks cargo / flutter / git,
 * creates `backend\.env` from `backend\.env.example` (if missing),
 * runs `cargo fetch` and `flutter pub get`,
 * prints the checklist below.
@@ -121,10 +120,13 @@ The Flutter app's Firebase config lives in
 `dashboard/lib/config/firebase_options.dart` (web key is set; **Android/iOS
 keys are placeholders** — see [limitations](#12-known-limitations--blockers)).
 
-### 3.3 Export the PET model (once)
+### 3.3 Install the PET checkpoint
 
-See [§7](#7-model-setup-pet--onnx). Until `backend/models/pet.onnx` exists,
-everything else still runs — only `/api/crowd/estimate` answers 503.
+Download `PET_Finetuned.safetensors` from the Awiros crowd-counting model and
+place it at `backend\countModel\PET_Finetuned.safetensors`. The Rust backend
+loads the checkpoint directly; no Python environment or model conversion is
+needed. Until the file exists, everything else still runs — only
+`/api/crowd/estimate` answers 503.
 
 ---
 
@@ -184,9 +186,10 @@ flutter run -d web-server --dart-define=CROWDSY_API_BASE_URL=http://192.168.1.20
 ```powershell
 cd backend
 cargo test                    # unit + API-surface tests (no external services)
-cargo test -- --ignored       # optional: against a real SUPABASE_DB_URL
-                              # (tile roundtrip + idempotent migrations)
-cargo test -- --ignored --nocapture   # show eprintln output
+cargo test migrations_and_tile_roundtrip_against_supabase -- --ignored
+                              # optional: uses SUPABASE_DB_URL
+cargo test inference_on_native_checkpoint -- --ignored --nocapture
+                              # optional: requires PET_Finetuned.safetensors; runs CPU inference
 ```
 
 What the default suite covers:
@@ -231,7 +234,7 @@ All `/api/**` routes require `Authorization: Bearer <Firebase ID token>`;
 | `GET /api/location/tiles` · `GET /api/crowd/heatmap` | density tiles (100 m cells, geohash precision 6) |
 | `GET /api/location/users` | anonymised live user dots |
 | `GET /api/crowd/predict/{tileId}` | congestion forecast (Holt linear, 5-min job) |
-| `POST /api/crowd/estimate` | multipart `file` → PET ONNX crowd count + points |
+| `POST /api/crowd/estimate` | multipart `file` → native Rust PET crowd count + points |
 | `GET /api/routes/safe?originLat,…&preference=nearest\|safest` | legacy server-side route (the app routes via OSRM itself) |
 | `POST /api/sos/create` · `GET /api/sos?city,status` · `PUT /api/sos/{id}/status` · `GET /api/sos/stats` | SOS lifecycle (Twilio + FCM side effects) |
 | `POST /api/lost-person/create` · `GET /api/lost-person/list` · `GET /api/lost-person/{id}` | lost-person reports (image → Supabase Storage) |
@@ -250,28 +253,35 @@ in Supabase; FCM is push-only.
 
 ---
 
-## 7. Model setup (PET → ONNX)
+## 7. Model setup (native PET SafeTensors)
 
-The PET (Point quEry Transformer) crowd model ships as PyTorch weights
-(`PET_Finetuned.safetensors` — **not** in git). Export it once:
+The Awiros PET (Point quEry Transformer) checkpoint is used directly by the
+Rust backend. Download the repository's `PET_Finetuned.safetensors` file and
+put it at:
 
-```powershell
-cd tools\pet_export
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python export_onnx.py --weights C:\path\to\PET_Finetuned.safetensors
-# → backend\models\pet.onnx   (~150–250 MB)
+```text
+backend/countModel/PET_Finetuned.safetensors
 ```
 
-The Rust backend loads it at startup with the **CPU execution provider**
-(no GPU required; `ort` features can add one later without code changes).
-Contract: inputs `images [1,3,H,W]` + `valid_mask [1,H,W]`, outputs raw
-`sparse/dense_logits|points` — the score threshold (`PET_THRESHOLD`, default
-0.25) is applied in Rust, so you can retune it without re-exporting.
+Or set an absolute/relative path in `backend/.env`:
 
-Letterbox canvas defaults to 1024×768 (`PET_CANVAS_WIDTH/HEIGHT`); both
-dimensions must be multiples of 256.
+```dotenv
+PET_MODEL_PATH=countModel/PET_Finetuned.safetensors
+PET_THRESHOLD=0.25
+PET_CANVAS_WIDTH=1024
+PET_CANVAS_HEIGHT=768
+```
+
+No Python service, Python export, ONNX file, or libtorch installation is
+involved. The backend uses Candle's pure-Rust CPU runtime and loads the
+SafeTensors checkpoint at startup. The Rust implementation mirrors the
+checkpoint's VGG16-BN/FPN backbone, four progressive-window encoder layers,
+quadtree split map, sparse/dense query decoders, and point-coordinate heads.
+
+The fixed letterbox canvas defaults to 1024×768. Both dimensions must be
+positive multiples of 256. `PET_THRESHOLD` (default `0.25`) is applied in
+Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
+`backend/` working directory used by `scripts/start-backend.ps1`.
 
 ---
 
@@ -315,9 +325,9 @@ dimensions must be multiples of 256.
 | App: *Backend unreachable at http://localhost:8080* | Backend not running; or on mobile run `adb reverse tcp:8080 tcp:8080`; or build with `--dart-define=CROWDSY_API_BASE_URL=…`. |
 | 401 on every API call | Token expired → re-login. Clock skew on the machine can also invalidate JWTs (check system time). |
 | 503 on data endpoints | `SUPABASE_DB_URL` missing/typo — see the startup log warning. |
-| 503 on `/api/crowd/estimate` | `backend/models/pet.onnx` absent → do [§7](#7-model-setup-pet--onnx), or you built with `--no-default-features`. |
-| Export fails with an ONNX op error | Retry `python export_onnx.py … --opset 16` (or `--opset 12`); file an issue with the exact message. |
-| Crowd counts look off vs the old Python service | The backend letterboxes to a fixed canvas (default 1024×768) while Python ran at native resolution ≤2560 px — try a larger `--canvas` (e.g. `1280x960`) and re-export; also compare `PET_THRESHOLD`. |
+| 503 on `/api/crowd/estimate` | Check that `backend/countModel/PET_Finetuned.safetensors` exists and `PET_MODEL_PATH` points to it; also ensure the backend was not built with `--no-default-features`. |
+| PET checkpoint fails to load | Confirm it is the Awiros `PET_Finetuned.safetensors` state-dict checkpoint (not a partial/sharded download) and that it is readable. The backend loads the tensors directly; it does not accept ONNX files. |
+| Crowd counts look off | Compare with the Awiros reference implementation using the same image, 1024×768 canvas, letterboxing and `PET_THRESHOLD`; a non-matching checkpoint or preprocessing can change counts. |
 | FCM topics never receive pushes | Put `serviceAccountKey.json` in place (`FIREBASE_SERVICE_ACCOUNT_KEY`), restart the backend, and confirm the app logged in *after* the subscription code ran. |
 | Admin endpoints return 403/503 | The `users/{uid}.role` document must say `admin` (run `node seed_admin.js`); 503 means the service account is missing. |
 | Port already in use | `BIND_ADDR=127.0.0.1:8081` in `backend\.env`, and `--dart-define=CROWDSY_API_BASE_URL=http://localhost:8081/api`. |
@@ -370,8 +380,8 @@ When you choose to deploy later (Render's free tier works for a trial):
      content — write it to a file at startup or use a secret file),
      `OPENWEATHER_API_KEY`, `TWILIO_*`, `PET_*`, `BIND_ADDR=0.0.0.0:10000`
      (Render assigns the port via `PORT` — wire `BIND_ADDR` accordingly).
-   * **Disk**: attach a persistent disk at `/opt/crowdsy/models` and put
-     `pet.onnx` there (`PET_MODEL_PATH=/opt/crowdsy/models/pet.onnx`) —
+   * **Disk**: attach a persistent disk and put
+     `PET_Finetuned.safetensors` on it (`PET_MODEL_PATH=/opt/crowdsy/countModel/PET_Finetuned.safetensors`) —
      free instances have ephemeral filesystems.
 2. **Flutter Web as a Static Site**
    * Build: `cd dashboard && flutter build web --release`
@@ -393,23 +403,22 @@ When you choose to deploy later (Render's free tier works for a trial):
 
 Honest status of this migration — please read:
 
-1. **Not yet compiled in this environment.** The Rust toolchain and Flutter
-   SDK were unavailable where this work was produced, so `cargo build`,
-   `cargo test`, `flutter analyze` and `flutter test` must be run on your
-   machine as the first step (`scripts\setup.ps1` then §5). Expect the
-   possibility of small compile fixes on first build; the code was written
-   carefully against pinned crate APIs but is unverified by a compiler here.
-2. **PET export not executed.** The export tool (`tools/pet_export/`) is
-   syntax-checked but has not been run — it needs your
-   `PET_Finetuned.safetensors` file. If an operator fails, try another
-   `--opset` (see troubleshooting). The `--no-default-features` build of the
-   backend runs without the model (estimate → 503) so everything else stays
-   testable.
-3. **Count fidelity vs the Python service.** The ONNX graph uses a fixed
-   letterboxed canvas (1024×768) where Python ran at native resolution up
-   to 2560 px. Counts can differ on some images; tune the canvas and
-   `PET_THRESHOLD`. This is a deliberate CPU/memory trade-off and the
-   canvas is configurable.
+1. **Not yet compiled in this environment.** Cargo/Rust, Flutter and Dart are
+   not installed in this sandbox, so the source changes could not be compiled
+   or tested here. The Cargo lockfile was not regenerated; run `cargo fetch`
+   (or `cargo check`) to resolve Candle and refresh it, then run `cargo test`
+   in `backend/`, followed by `flutter analyze` and `flutter test` in
+   `dashboard/` on the Windows machine.
+2. **Native PET inference needs the actual weights for end-to-end validation.**
+   The Awiros SafeTensors checkpoint is not stored in Git; add it at
+   `backend/countModel/PET_Finetuned.safetensors` and run the ignored native
+   inference test described in §5. The Rust port loads the tensors directly
+   and needs no Python/ONNX conversion.
+3. **Count fidelity is not yet benchmarked against Awiros' reference.** The
+   native Rust implementation uses the configurable letterboxed canvas
+   (default 1024×768) and `PET_THRESHOLD`; compare counts on representative
+   images before using it for operational decisions. This is a CPU implementation
+   and model latency/memory use should also be measured on the deployment host.
 4. **No automatic data migration.** Historical Firestore documents
    (`sos_requests`, `lost_person_reports`, `alerts`, `crowd_tiles`, …) are
    *not* copied into Supabase — the app now reads/writes only the new

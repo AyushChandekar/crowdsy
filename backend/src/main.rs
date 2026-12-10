@@ -2,7 +2,7 @@
 //!
 //! One service replaces the old Spring Boot API *and* the Python ML
 //! microservice: HTTP APIs, business rules, geospatial processing, scheduled
-//! jobs, FCM/Twilio integrations and PET ONNX inference all live here.
+//! jobs, FCM/Twilio integrations and native Rust PET inference all live here.
 //!
 //! Run with `cargo run` (see the repository README for local development).
 
@@ -57,7 +57,7 @@ async fn main() -> anyhow::Result<()> {
         .timeout(Duration::from_secs(20))
         .build()?;
 
-    // ── PET ONNX model (CPU baseline) ──────────────────────────────────────
+    // ── Native Rust PET checkpoint (SafeTensors, CPU) ──────────────────────
     let pet: Option<PetEngine> = match PetEngine::load(
         &cfg.pet_model_path,
         cfg.pet_canvas_width,
@@ -68,7 +68,7 @@ async fn main() -> anyhow::Result<()> {
         Err(e) => {
             tracing::warn!(
                 "PET model not available — /api/crowd/estimate will return 503 until \
-                 the model is exported and placed at {}: {e}",
+                 PET_Finetuned.safetensors is placed at {}: {e}",
                 cfg.pet_model_path.display()
             );
             None

@@ -76,12 +76,6 @@ impl From<axum::extract::rejection::JsonRejection> for AppError {
     }
 }
 
-impl From<axum::extract::rejection::MultipartRejection> for AppError {
-    fn from(e: axum::extract::rejection::MultipartRejection) -> Self {
-        AppError::BadRequest(format!("invalid multipart body: {e}"))
-    }
-}
-
 impl From<axum::extract::rejection::QueryRejection> for AppError {
     fn from(e: axum::extract::rejection::QueryRejection) -> Self {
         AppError::BadRequest(format!("invalid query parameters: {e}"))

@@ -96,7 +96,10 @@ impl Config {
             twilio_auth_token: env_opt("TWILIO_AUTH_TOKEN"),
             twilio_phone_number: env_opt("TWILIO_PHONE_NUMBER"),
             twilio_whatsapp_number: env_opt("TWILIO_WHATSAPP_NUMBER"),
-            pet_model_path: PathBuf::from(env_str("PET_MODEL_PATH", "models/pet.onnx")),
+            pet_model_path: PathBuf::from(env_str(
+                "PET_MODEL_PATH",
+                "countModel/PET_Finetuned.safetensors",
+            )),
             pet_threshold: env_opt("PET_THRESHOLD")
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0.25),

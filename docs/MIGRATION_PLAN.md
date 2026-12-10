@@ -59,7 +59,7 @@ code in `api/` (Spring Boot), `backend/` (Python FastAPI + PET/PyTorch),
         │ SDK       ▼
         │   ┌───────────────────────────────┐
         │   │  Rust backend  (backend/)     │  axum · all business logic
-        │   │  :8080  /api/**               │  PET ONNX inference (CPU)
+        │   │  :8080  /api/**               │  PET SafeTensors inference (Rust CPU)
         │   └────┬───────────────┬──────────┘
         │        │               │
         ▼        ▼               ▼
@@ -90,7 +90,7 @@ code in `api/` (Spring Boot), `backend/` (Python FastAPI + PET/PyTorch),
 | 3 | Crowd density aggregation `D=(N_gps+C_image)/A`, tile upsert, density history | Java `LocationService` + Firestore `crowd_tiles/density_history` | Rust → Supabase `crowd_tiles` + `crowd_density_history` (PostGIS `geography` column) |
 | 4 | Low/medium/high classification (0–30 / 31–70 / >70 users) | *(stated thresholds; repo used unusable persons/m² thresholds)* | Rust `classify_density_count()`; `densityLevel` ∈ `LOW|MEDIUM|HIGH` (UI already maps these to green/yellow/red) |
 | 5 | Heatmap / tiles in bounds — `GET /api/crowd/heatmap`, `GET /api/location/tiles` | Java → Firestore | Rust → Supabase, PostGIS `ST_Intersects` envelope query |
-| 6 | PET image-based crowd counting — `POST /ml/estimate` | Python + PyTorch + OpenCV | Rust `services/pet.rs` — **ONNX Runtime** (`ort`), preprocessing fully in Rust (`image` crate). Response shape unchanged (`personCount`, `densityValue`, `densityLevel`, `points`) |
+| 6 | PET image-based crowd counting — `POST /ml/estimate` | Python + PyTorch + OpenCV | Rust `services/pet.rs` + `services/pet_native.rs` — Candle CPU inference loads the Awiros SafeTensors state dict directly; preprocessing and PET architecture are native Rust. Response shape unchanged (`personCount`, `densityValue`, `densityLevel`, `points`) |
 | 7 | Crowd-surge movement analysis + user alerts — `POST /ml/analyze-movement`, `user_alerts` | Python math + Java write to Firestore | Rust `services/movement.rs` (same dot-product algorithm/threshold=5) → Supabase `user_alerts`; read/dismiss via `/api/user-alerts` |
 | 8 | Congestion/bottleneck prediction (5-minute interval) — `GET /api/crowd/predict/{tileId}` | Java → Python (**endpoint never existed**) | Rust `services/prediction.rs` — Holt linear-trend forecast over stored density history; background task every `PREDICTION_INTERVAL_MINUTES` (default 5); results in Supabase `crowd_predictions`. Honest label `model_used="holt-linear"` (the old LSTM/ARIMA path was never implemented) |
 | 9 | Route recommendations Nearest/Safest (distance, density, environment) | Flutter `RouteService` (OSRM public API + density-avoiding via-points) | **Unchanged** — client-side OSRM algorithm preserved. Server keeps compatible `GET /api/routes/safe` (same response shape; port of the Flutter safest-route via-point logic for API users) |
@@ -133,7 +133,7 @@ GET    /health
 POST   /api/location/update              GET  /api/location/tiles
 GET    /api/location/users
 GET    /api/crowd/heatmap                GET  /api/crowd/predict/{tileId}
-POST   /api/crowd/estimate               (multipart file; PET ONNX)
+POST   /api/crowd/estimate               (multipart file; native PET SafeTensors)
 GET    /api/routes/safe
 POST   /api/sos/create                   GET  /api/sos?city=&status=
 GET    /api/sos/stats                    PUT  /api/sos/{id}/status
@@ -181,7 +181,7 @@ GET    /api/admin/sos/stats
 | Notification topics | Server now publishes to the topics the client actually subscribes to, and the client subscribes on login (`AuthProvider`) — the original design intent. |
 | SOS stats "active" | Counts `NEW` and `ACTIVE` (the app creates `NEW`; the old Java code only counted `ACTIVE`). |
 | GPS interval | Left at the repository's 5 s. |
-| PET ONNX export | Fixed input canvas (default 1024×768, letterboxed) because PyTorch's tracer bakes the input shape into PET's query grid. Threshold stays a runtime input. Re-export with `tools/pet_export/export_onnx.py --width/--height` to change. |
+| PET inference | Fixed input canvas (default 1024×768, letterboxed) to match PET's query-grid layout. SafeTensors weights are loaded directly by the native Rust Candle implementation; there is no ONNX export step. Threshold stays a runtime input. |
 | OSRM / Open-Meteo | Remain client-side exactly as today (free, no key). |
 | Twilio | Optional — same as Java (disabled without credentials). |
 
@@ -189,9 +189,9 @@ GET    /api/admin/sos/stats
 
 - [x] `api/` — Java sources, `pom.xml`, resources (functionality ported).
 - [x] `backend/` Python service — replaced by the Rust crate in the same
-      directory; the PET *model definition* is preserved under
-      `tools/pet_export/` as a **one-time** ONNX export utility (not a runtime
-      dependency).
+      directory; PET inference is implemented in Rust and loads SafeTensors
+      weights directly, with no Python export or runtime dependency. The
+      Python reference under `tools/pet_export/` is retained for comparison.
 - [x] `firebase/storage.rules` + storage section of `firebase.json`
       (file storage now lives in Supabase Storage).
 - [x] Dangling `functions` section of `firebase.json` (no functions exist).

@@ -42,7 +42,7 @@ class ApiService {
   }
 
   // ---------------------------------------------------------------------------
-  // Crowd estimation (PET ONNX)
+  // Crowd estimation (native Rust PET SafeTensors model)
   // ---------------------------------------------------------------------------
 
   Future<Map<String, dynamic>> estimateCrowd(

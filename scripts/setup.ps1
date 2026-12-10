@@ -49,13 +49,6 @@ if ($hasFlutter) {
 $hasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
 if ($hasGit) { Write-Ok "git" } else { Write-Warn2 "git not found" }
 
-$hasPython = [bool](Get-Command python -ErrorAction SilentlyContinue)
-if ($hasPython) {
-    Write-Ok ("python " + ((python --version) -replace 'Python ', '') + " (only needed once, for the PET model export)")
-} else {
-    Write-Warn2 "python not found - only needed to export the PET model once (see README, Model setup)"
-}
-
 # ── 2. Backend environment file ──────────────────────────────────────────────
 Write-Step "Backend configuration (.env)"
 
@@ -73,10 +66,10 @@ if (-not (Test-Path $envFile)) {
     Write-Ok "backend\.env already exists (left untouched)"
 }
 
-# Models directory (the exported pet.onnx lives here — git-ignored).
-$modelsDir = Join-Path $root 'backend\models'
-if (-not (Test-Path $modelsDir)) { New-Item -ItemType Directory -Path $modelsDir | Out-Null }
-Write-Ok "backend\models ready"
+# Native PET checkpoint directory (SafeTensors weights are git-ignored).
+$countModelDir = Join-Path $root 'backend\countModel'
+if (-not (Test-Path $countModelDir)) { New-Item -ItemType Directory -Path $countModelDir | Out-Null }
+Write-Ok "backend\countModel ready (place PET_Finetuned.safetensors here)"
 
 # ── 3. Dependencies ──────────────────────────────────────────────────────────
 if ($hasCargo -and -not $Quick) {
@@ -108,8 +101,8 @@ Write-Host @"
       FIREBASE_SERVICE_ACCOUNT_KEY   path to serviceAccountKey.json (roles + FCM push)
       OPENWEATHER_API_KEY            weather parity with the old Java service
       TWILIO_*                       SOS SMS/WhatsApp alerts
-    The PET model (one-time export, see README 'Model setup'):
-      backend\models\pet.onnx
+    PET crowd model (download from Awiros; no Python conversion needed):
+      backend\countModel\PET_Finetuned.safetensors
 "@
 
 Write-Step "Done. Next:"

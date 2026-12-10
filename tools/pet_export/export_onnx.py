@@ -1,40 +1,10 @@
 #!/usr/bin/env python3
-"""Export the PET crowd-counting model to ONNX for the Crowdsy Rust backend.
+"""Deprecated ONNX export prototype; not part of current Crowdsy setup.
 
-This is a ONE-TIME conversion step (run it on your development machine, not
-at server runtime). It loads the original PyTorch weights
-(``PET_Finetuned.safetensors``) and writes ``backend/models/pet.onnx``.
-
-Contract produced here ( consumed by ``backend/src/services/pet.rs`` ):
-
-Inputs
-    images      [1, 3, H, W]  float32 — ImageNet-normalised NCHW letterboxed
-                              to the canvas (default 1024x768)
-    valid_mask  [1, H, W]     int64  — 1 on padded pixels, 0 on real pixels
-                              (the NestedTensor.mask convention)
-
-Outputs (raw — the Rust side applies the score threshold)
-    sparse_logits [1, Qs, 2]  float32
-    sparse_points [1, Qs, 2]  float32 — normalised (row, col) in [0, 1]
-    dense_logits  [1, Qd, 2]  float32
-    dense_points  [1, Qd, 2]  float32
-
-Usage
-    cd tools/pet_export
-    python -m venv .venv && . .venv/Scripts/activate     # Windows
-    pip install -r requirements.txt
-    python export_onnx.py --weights /path/to/PET_Finetuned.safetensors
-    # optional: --output ../backend/models/pet.onnx --canvas 1024x768
-
-Troubleshooting
-    * ``FileNotFoundError`` for the weights → download/copy
-      ``PET_Finetuned.safetensors`` first (it is git-ignored on purpose).
-    * ``onnxruntime`` version mismatch warnings → re-run
-      ``pip install -r requirements.txt`` to align versions.
-    * An op fails to export → try ``--opset 16`` or ``--opset 12``.
-    * Counts differ noticeably from the Python service → try a larger canvas
-      closer to your typical input size, e.g. ``--canvas 1280x960``
-      (the Python service ran at native resolution up to 2560 px).
+The Rust backend loads ``PET_Finetuned.safetensors`` directly with Candle.
+This script is retained only as a historical artifact beside the Python PET
+reference architecture. It must not be used to build, configure, or run the
+current backend, which neither requires nor consumes an ONNX model.
 """
 
 from __future__ import annotations

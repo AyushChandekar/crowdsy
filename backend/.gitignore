@@ -7,7 +7,11 @@ target/
 .env.*
 !.env.example
 
-# PET model weights (~200 MB) — place manually, see README "Model setup"
+# PET model weights — place manually; never commit model binaries.
+countModel/*.safetensors
+countModel/*.pt
+countModel/*.pth
+!countModel/.gitkeep
 models/*.onnx
 models/*.safetensors
 models/*.pth

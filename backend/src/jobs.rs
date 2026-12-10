@@ -40,13 +40,14 @@ pub async fn prediction_cycle(state: &AppState) -> AppResult<()> {
         return Ok(());
     }
 
+    let tiles_scanned = tiles.len();
     let mut written = 0usize;
-    for tile_id in tiles {
+    for tile_id in &tiles {
         let mut history: Vec<f64> = sqlx::query_scalar(
             "SELECT density_value FROM crowd_density_history WHERE tile_id = $1 \
              ORDER BY created_at DESC LIMIT 24",
         )
-        .bind(&tile_id)
+        .bind(tile_id.as_str())
         .fetch_all(db)
         .await?;
         history.reverse();
@@ -59,7 +60,7 @@ pub async fn prediction_cycle(state: &AppState) -> AppResult<()> {
             "INSERT INTO crowd_predictions (tile_id, current_density, predicted_density, \
              model_used, prediction_time) VALUES ($1, $2, $3, $4, now())",
         )
-        .bind(&tile_id)
+        .bind(tile_id.as_str())
         .bind(current)
         .bind(predicted)
         .bind("holt-linear")
@@ -70,7 +71,7 @@ pub async fn prediction_cycle(state: &AppState) -> AppResult<()> {
 
     tracing::info!(
         "prediction cycle wrote {written} prediction(s) ({} tiles scanned)",
-        tiles.len()
+        tiles_scanned
     );
     Ok(())
 }

@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
-use jsonwebtoken::algorithm::Algorithm;
-use jsonwebtoken::{decode, decode_header, DecodingKey, Validation};
+use jsonwebtoken::{decode, decode_header, Algorithm, DecodingKey, EncodingKey, Validation};
+use reqwest::Client;
 use serde_json::Value;
 
 use crate::auth::AuthUser;
@@ -39,7 +39,7 @@ struct TokenEntry {
     expires_at: Instant,
 }
 
-#[derive(Debug, Default)]
+#[derive(Default)]
 struct CertCache {
     fetched_at: Option<Instant>,
     keys: HashMap<String, DecodingKey>,
@@ -258,7 +258,7 @@ impl FirebaseClient {
             "iat": now,
             "exp": now + 3600,
         });
-        let key = DecodingKey::from_rsa_pem(sa.private_key.as_bytes())
+        let key = EncodingKey::from_rsa_pem(sa.private_key.as_bytes())
             .map_err(|e| AppError::Unavailable(format!("cannot use service account key: {e}")))?;
         let assertion = jsonwebtoken::encode(
             &jsonwebtoken::Header::new(Algorithm::RS256),
