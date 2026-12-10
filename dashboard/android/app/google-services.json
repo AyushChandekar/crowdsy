@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "374944341842",
-    "project_id": "crowdsy-ee77b",
-    "storage_bucket": "crowdsy-ee77b.firebasestorage.app"
+    "project_number": "107129198382",
+    "project_id": "crowdsy-v1",
+    "storage_bucket": "crowdsy-v1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:374944341842:android:123a973923f4fa597ea48b",
+        "mobilesdk_app_id": "1:107129198382:android:ceb835ec47410395480cbf",
         "android_client_info": {
           "package_name": "com.crowdsy.dashboard"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCuRlvZdT727c-xWLqcir2WCBUxSkusnpw"
+          "current_key": "AIzaSyBf6Jd-foMNatDCCngEDGTwKlHsxBSa6DY"
         }
       ],
       "services": {

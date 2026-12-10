@@ -20,13 +20,13 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDRaWLC-D38kiuQhGAZ4a3pPJ5XdWqdlA4',
-    appId: '1:374944341842:web:58618015c2268bfd7ea48b',
-    messagingSenderId: '374944341842',
-    projectId: 'crowdsy-ee77b',
-    authDomain: 'crowdsy-ee77b.firebaseapp.com',
-    storageBucket: 'crowdsy-ee77b.firebasestorage.app',
-    measurementId: 'G-HKMRF75Z8G',
+    apiKey: "AIzaSyBEZqcli7Rg3haxO5mpi0vnHCzR0Un7U4M",
+    authDomain: "crowdsy-v1.firebaseapp.com",
+    projectId: "crowdsy-v1",
+    storageBucket: "crowdsy-v1.firebasestorage.app",
+    messagingSenderId: "107129198382",
+    appId: "1:107129198382:web:d20528b4506ed84d480cbf",
+    measurementId: "G-7Q39X8FW4L",
   );
 
   static const FirebaseOptions android = FirebaseOptions(

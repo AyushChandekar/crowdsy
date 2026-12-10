@@ -36,14 +36,14 @@ $hasCargo = [bool](Get-Command cargo -ErrorAction SilentlyContinue)
 if ($hasCargo) {
     Write-Ok ("cargo " + ((cargo --version) -replace 'cargo ', ''))
 } else {
-    Write-Warn2 "cargo not found — install Rust: https://rustup.rs  (winget install Rustlang.Rustup)"
+    Write-Warn2 "cargo not found - install Rust: https://rustup.rs  (winget install Rustlang.Rustup)"
 }
 
 $hasFlutter = [bool](Get-Command flutter -ErrorAction SilentlyContinue)
 if ($hasFlutter) {
     Write-Ok ((flutter --version | Select-Object -First 1))
 } else {
-    Write-Warn2 "flutter not found — install Flutter: https://docs.flutter.dev/get-started/install/windows"
+    Write-Warn2 "flutter not found - install Flutter: https://docs.flutter.dev/get-started/install/windows"
 }
 
 $hasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
@@ -53,7 +53,7 @@ $hasPython = [bool](Get-Command python -ErrorAction SilentlyContinue)
 if ($hasPython) {
     Write-Ok ("python " + ((python --version) -replace 'Python ', '') + " (only needed once, for the PET model export)")
 } else {
-    Write-Warn2 "python not found — only needed to export the PET model once (see README, Model setup)"
+    Write-Warn2 "python not found - only needed to export the PET model once (see README, Model setup)"
 }
 
 # ── 2. Backend environment file ──────────────────────────────────────────────
@@ -67,7 +67,7 @@ if (-not (Test-Path $envFile)) {
         Copy-Item $envExample $envFile
         Write-Ok "created backend\.env from .env.example"
     } else {
-        Write-Warn2 "backend\.env.example missing — cannot create backend\.env"
+        Write-Warn2 "backend\.env.example missing - cannot create backend\.env"
     }
 } else {
     Write-Ok "backend\.env already exists (left untouched)"
@@ -83,7 +83,7 @@ if ($hasCargo -and -not $Quick) {
     Write-Step "Fetching Rust dependencies (first run downloads ~200 MB)"
     Push-Location (Join-Path $root 'backend')
     try { cargo fetch; Write-Ok "cargo fetch complete" }
-    catch { Write-Warn2 "cargo fetch failed — run it later inside backend\" }
+    catch { Write-Warn2 "cargo fetch failed - run it later inside backend\" }
     Pop-Location
 } elseif ($Quick) {
     Write-Step "Skipping cargo fetch (-Quick)"
@@ -93,7 +93,7 @@ if ($hasFlutter) {
     Write-Step "Resolving Flutter packages"
     Push-Location (Join-Path $root 'dashboard')
     try { flutter pub get; Write-Ok "flutter pub get complete" }
-    catch { Write-Warn2 "flutter pub get failed — run it later inside dashboard\" }
+    catch { Write-Warn2 "flutter pub get failed - run it later inside dashboard\" }
     Pop-Location
 }
 
