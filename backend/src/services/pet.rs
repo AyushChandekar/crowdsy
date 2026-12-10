@@ -20,7 +20,6 @@ mod imp {
     use crate::services::pet_native::PetModel;
     use candle_core::{Device, Tensor};
     use image::imageops::{self, FilterType};
-    use image::GenericImageView;
     use std::path::Path;
     use std::sync::Mutex;
 

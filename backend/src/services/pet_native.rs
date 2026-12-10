@@ -121,8 +121,6 @@ impl PetModel {
         // The backbone Joiner creates a mask and sine position embedding for
         // each FPN scale. Nearest resizing of the input mask makes the valid
         // rectangle ceil-divide by the scale factor.
-        let valid_h4 = ceil_div(valid_h, 4).min(h4);
-        let valid_w4 = ceil_div(valid_w, 4).min(w4);
         let valid_h8 = ceil_div(valid_h, 8).min(h8);
         let valid_w8 = ceil_div(valid_w, 8).min(w8);
         let pos_8x = sine_position_embedding(h8, w8, valid_h8, valid_w8, image.device())?;
@@ -130,7 +128,9 @@ impl PetModel {
 
         // Progressive rectangle-window encoder (same 4 layers and window
         // sizes as tools/pet_export/pet/models/pet.py).
-        let mut encoded = feature_8x;
+        // Candle tensors are reference-counted, so cloning preserves the
+        // original 8x features for the sparse query branch at negligible cost.
+        let mut encoded = feature_8x.clone();
         for (index, (window_h, window_w)) in ENCODER_WINDOWS.iter().copied().enumerate() {
             let memory_windows = window_partition(&encoded, window_h, window_w)?;
             let position_windows = window_partition(&pos_8x, window_h, window_w)?;
