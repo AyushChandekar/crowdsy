@@ -67,15 +67,16 @@ Thumbs.db
 desktop.ini
 
 # ======================
-# ML Models
+# ML Models (large binaries — never commit)
 # ======================
 models/*.h5
 models/*.pkl
 models/*.pt
 models/*.pth
-backend/src/crowdsy/ml/pet/*.safetensors
-backend/src/crowdsy/ml/pet/data/
-backend/src/crowdsy/ml/pet/outputs/
+*.onnx
+*.safetensors
+tools/pet_export/PET_Finetuned.safetensors
+tools/pet_export/.venv/
 
 # ======================
 # Dart / Flutter

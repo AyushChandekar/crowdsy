@@ -4,9 +4,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
+  final NotificationService _notifications = NotificationService();
+
+  // City/role the FCM topics were subscribed with, so logout can unsubscribe
+  // from exactly the same topics.
+  String? _subscribedCity;
+  String? _subscribedRole;
 
   User? _user;
   String _role = '';
@@ -28,7 +35,35 @@ class AuthProvider extends ChangeNotifier {
     _user = firebaseUser;
     if (firebaseUser != null) {
       _role = await _authService.getUserRole(firebaseUser.uid);
+
+      // Subscribe to the FCM topics the backend publishes to
+      // (`city_<City>`, `role_<role>`, `all_users`). Without this the
+      // client never receives broadcast/city/role push notifications.
+      try {
+        final profile = await _authService.getUserProfile(firebaseUser.uid);
+        final city = (profile?['city'] ?? '').toString();
+        await _notifications.subscribeDefaults(city: city, role: _role);
+        _subscribedCity = city;
+        _subscribedRole = _role;
+      } catch (e) {
+        debugPrint('FCM topic subscription failed: $e');
+      }
     } else {
+      // Signed out — drop the topics subscribed at login.
+      final city = _subscribedCity;
+      final role = _subscribedRole;
+      _subscribedCity = null;
+      _subscribedRole = null;
+      if (city != null || role != null) {
+        try {
+          await _notifications.unsubscribeDefaults(
+            city: city ?? '',
+            role: role ?? '',
+          );
+        } catch (e) {
+          debugPrint('FCM topic unsubscription failed: $e');
+        }
+      }
       _role = '';
     }
     _isLoading = false;

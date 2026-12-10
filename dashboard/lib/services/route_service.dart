@@ -135,10 +135,14 @@ class RouteService {
     List<CrowdTile> crowdTiles,
     String preference,
   ) async {
-    // Find dangerous tiles (RED/YELLOW) near the straight-line path
+    // Find dangerous tiles (RED/YELLOW incl. the LOW/MEDIUM/HIGH scheme)
+    // near the straight-line path.
     final dangerousTiles = crowdTiles.where((t) {
       final level = t.densityLevel.toUpperCase();
-      return level == 'RED' || level == 'YELLOW' || level == 'HIGH';
+      return level == 'RED' ||
+          level == 'YELLOW' ||
+          level == 'HIGH' ||
+          level == 'MEDIUM';
     }).toList();
 
     if (dangerousTiles.isEmpty) {

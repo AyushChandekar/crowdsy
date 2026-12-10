@@ -1,16 +1,24 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+# Rust
+target/
+**/*.rs.bk
 
-# Virtual environments
-.venv
-
-# Local environment variables and credentials
+# Environment & credentials (never commit)
 .env
 .env.*
 !.env.example
-!.env.*.example
+
+# PET model weights (~200 MB) — place manually, see README "Model setup"
+models/*.onnx
+models/*.safetensors
+models/*.pth
+models/*.pt
+!models/.gitkeep
+
+# Legacy Python leftovers (the service was replaced by this crate)
+__pycache__/
+*.pyc
+.venv/
+
+# Logs / OS
+*.log
+.DS_Store

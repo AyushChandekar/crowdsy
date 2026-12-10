@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/api_service.dart';
 import '../widgets/stat_card.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -11,27 +12,30 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Keep streams as fields so they survive rebuilds
-  late final Stream<QuerySnapshot> _sosStream;
-  late final Stream<QuerySnapshot> _usersStream;
-  late final Stream<QuerySnapshot> _lostStream;
-  late final Stream<QuerySnapshot> _tilesStream;
+  // Keep streams as fields so they survive rebuilds. Operational data comes
+  // from the Rust backend (polled); the users collection stays in Firestore.
+  late final Stream<List<dynamic>> _sosStream;
+  late final Stream<List<dynamic>> _usersStream;
+  late final Stream<List<dynamic>> _lostStream;
+  late final Stream<List<dynamic>> _tilesStream;
+
+  final ApiService _api = ApiService();
 
   @override
   void initState() {
     super.initState();
-    _sosStream = FirebaseFirestore.instance
-        .collection('sos_requests')
-        .where('status', isNotEqualTo: 'RESOLVED')
-        .snapshots();
-    _usersStream =
-        FirebaseFirestore.instance.collection('users').snapshots();
-    _lostStream = FirebaseFirestore.instance
-        .collection('lost_person_reports')
-        .where('status', isEqualTo: 'PENDING')
-        .snapshots();
+    _sosStream = pollStream(const Duration(seconds: 10), () async {
+      final all = await _api.getSOSRequests();
+      return all.where((s) => s.status != 'RESOLVED').toList();
+    });
+    _usersStream = FirebaseFirestore.instance
+        .collection('users')
+        .snapshots()
+        .map((s) => s.docs);
+    _lostStream = pollStream(const Duration(seconds: 10),
+        () => _api.getLostPersons(status: 'PENDING'));
     _tilesStream =
-        FirebaseFirestore.instance.collection('crowd_tiles').snapshots();
+        pollStream(const Duration(seconds: 10), _api.getTiles);
   }
 
   @override
@@ -123,12 +127,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _statCard({
-    required Stream<QuerySnapshot> stream,
+    required Stream<List<dynamic>> stream,
     required String title,
     required IconData icon,
     required Color color,
   }) {
-    return StreamBuilder<QuerySnapshot>(
+    return StreamBuilder<List<dynamic>>(
       stream: stream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -137,7 +141,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final isLoading =
             snapshot.connectionState == ConnectionState.waiting &&
                 !snapshot.hasData;
-        final count = snapshot.hasData ? snapshot.data!.docs.length : 0;
+        final count = snapshot.hasData ? snapshot.data!.length : 0;
         return StatCard(
           title: title,
           value: isLoading ? '...' : count.toString(),

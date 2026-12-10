@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/crowd_tile.dart';
+import '../services/api_service.dart';
 import '../services/route_service.dart';
 
 class SafeRouteScreen extends StatefulWidget {
@@ -17,6 +17,7 @@ class SafeRouteScreen extends StatefulWidget {
 class _SafeRouteScreenState extends State<SafeRouteScreen> {
   final MapController _mapController = MapController();
   final RouteService _routeService = RouteService();
+  final ApiService _apiService = ApiService();
 
   final TextEditingController _originLatCtrl = TextEditingController();
   final TextEditingController _originLonCtrl = TextEditingController();
@@ -215,14 +216,15 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isMobile = screenWidth < 700;
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('crowd_tiles').snapshots(),
+    return StreamBuilder<List<CrowdTile>>(
+      stream: pollStream(
+        const Duration(seconds: 5),
+        () => _apiService
+            .getTiles()
+            .then((list) => list.map(CrowdTile.fromJson).toList()),
+      ),
       builder: (context, snapshot) {
-        final tiles = snapshot.hasData
-            ? snapshot.data!.docs
-                .map((doc) => CrowdTile.fromFirestore(doc))
-                .toList()
-            : <CrowdTile>[];
+        final tiles = snapshot.data ?? <CrowdTile>[];
 
         if (isMobile) {
           return _buildMobileLayout(tiles);

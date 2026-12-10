@@ -6,14 +6,14 @@
  *   node seed_admin.js
  *
  * Requires: npm install firebase-admin
- * Place your serviceAccountKey.json next to this file (already present at api/serviceAccountKey.json)
+ * Place your serviceAccountKey.json at the repository root (git-ignored).
  */
 
 const admin = require('firebase-admin');
 const path  = require('path');
 
 // ── Config ─────────────────────────────────────────────────────────────────
-const SERVICE_ACCOUNT_PATH = path.join(__dirname, 'api', 'serviceAccountKey.json');
+const SERVICE_ACCOUNT_PATH = path.join(__dirname, 'serviceAccountKey.json');
 
 const ADMIN_EMAIL    = 'admin@crowdsy.com';
 const ADMIN_PASSWORD = 'admin@1920';

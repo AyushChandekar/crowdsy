@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import '../models/lost_person_report.dart';
 import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
 
 class LostPersonsScreen extends StatefulWidget {
   const LostPersonsScreen({super.key});
@@ -21,6 +22,7 @@ class LostPersonsScreen extends StatefulWidget {
 
 class _LostPersonsScreenState extends State<LostPersonsScreen> {
   bool _isProcessing = false;
+  final ApiService _apiService = ApiService();
 
   // ---------------------------------------------------------------------------
   // Report form state
@@ -56,13 +58,10 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
 
     setState(() => _isProcessing = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('lost_person_reports')
-          .doc(report.reportId)
-          .update({
-        'status': 'APPROVED',
-        'approvedAt': FieldValue.serverTimestamp(),
-      });
+      // Backend: flips status to APPROVED, records approvedAt, broadcasts to
+      // the reporter's city over FCM and notifies the reporter directly.
+      final ok = await _apiService.approveLostPerson(report.reportId);
+      if (!ok) throw ApiException('Approval rejected', 403);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -100,10 +99,8 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
 
     setState(() => _isProcessing = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('lost_person_reports')
-          .doc(report.reportId)
-          .update({'status': 'REJECTED'});
+      final ok = await _apiService.rejectLostPerson(report.reportId);
+      if (!ok) throw ApiException('Rejection failed', 403);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -339,26 +336,18 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
         }
       } catch (_) {}
 
-      // Convert picked image to base64 data URI
-      String imageUrl = '';
-      if (_pickedImageBytes != null) {
-        final b64 = base64Encode(_pickedImageBytes!);
-        imageUrl = 'data:image/jpeg;base64,$b64';
-      }
-
-      await FirebaseFirestore.instance.collection('lost_person_reports').add({
-        'reporterUserId': uid,
-        'reporterName': reporterName,
-        'name': _reportNameCtrl.text.trim(),
-        'description': _reportDescCtrl.text.trim(),
-        'imageUrl': imageUrl,
-        'lat': lat,
-        'lon': lon,
-        'city': _reportCityCtrl.text.trim(),
-        'status': 'PENDING',
-        'approvedAt': null,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      // Submit via the Rust backend — the image is stored in Supabase
+      // Storage (public URL) instead of being embedded as base64.
+      await _apiService.createLostPerson(
+        name: _reportNameCtrl.text.trim(),
+        description: _reportDescCtrl.text.trim(),
+        city: _reportCityCtrl.text.trim(),
+        lat: lat,
+        lon: lon,
+        reporterName: reporterName,
+        imageBytes: _pickedImageBytes,
+        imageFileName: 'report.jpg',
+      );
 
       if (dialogCtx.mounted) {
         Navigator.of(dialogCtx).pop();
@@ -684,10 +673,9 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
   // Tabs
   // ---------------------------------------------------------------------------
   Widget _buildAllReportsTab(bool isAdmin) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('lost_person_reports')
-          .snapshots(),
+    return StreamBuilder<List<LostPersonReport>>(
+      stream: pollStream(
+          const Duration(seconds: 10), () => _apiService.getLostPersons()),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
@@ -703,28 +691,26 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
             ),
           );
         }
-        final docs = snapshot.data?.docs ?? [];
-        if (docs.isEmpty) {
+        final reports = (snapshot.data ?? <LostPersonReport>[])
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        if (reports.isEmpty) {
           return _buildEmptyState(
             icon: Icons.list_alt_rounded,
             message: 'No reports yet',
           );
         }
-        final reports = docs
-            .map((d) => LostPersonReport.fromFirestore(d))
-            .toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return _buildReportsGrid(reports, isAdmin: isAdmin);
       },
     );
   }
 
   Widget _buildVerifiedTab(bool isAdmin) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('lost_person_reports')
-          .where('status', isEqualTo: 'APPROVED')
-          .snapshots(),
+    return StreamBuilder<List<LostPersonReport>>(
+      stream: pollStream(
+        const Duration(seconds: 10),
+        () => _apiService.getLostPersons(status: 'APPROVED'),
+      ),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -740,17 +726,15 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
           );
         }
 
-        final docs = snapshot.data?.docs ?? [];
+        final reports = (snapshot.data ?? <LostPersonReport>[]).toList();
 
-        if (docs.isEmpty) {
+        if (reports.isEmpty) {
           return _buildEmptyState(
             icon: Icons.check_circle_outline,
             message: 'No verified reports',
           );
         }
 
-        final reports =
-            docs.map((d) => LostPersonReport.fromFirestore(d)).toList();
         reports.sort((a, b) => b.reportId.compareTo(a.reportId));
 
         return _buildReportsGrid(reports, isAdmin: isAdmin);
@@ -821,10 +805,9 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
     if (confirmed != true) return;
 
     try {
-      await FirebaseFirestore.instance
-          .collection('lost_person_reports')
-          .doc(report.reportId)
-          .delete();
+      // Server enforces admin-or-reporter ownership.
+      final ok = await _apiService.deleteLostPerson(report.reportId);
+      if (!ok) throw ApiException('Delete rejected', 403);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

@@ -1,21 +1,38 @@
 import 'package:dashboard/services/api_service.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  tearDown(() {
-    debugDefaultTargetPlatformOverride = null;
+  test('defaults to the local unified Rust backend on port 8080', () {
+    // No CROWDSY_API_BASE_URL defined in tests → localhost default.
+    // Mobile devices reach the same host via `adb reverse tcp:8080 tcp:8080`
+    // (see the repository README).
+    expect(ApiService.defaultBaseUrl, 'http://localhost:8080/api');
   });
 
-  test('uses the Android emulator host for the local ML service', () {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+  test('pollStream emits values from the fetch function', () async {
+    var calls = 0;
+    final stream = pollStream(
+      const Duration(milliseconds: 10),
+      () async => ++calls,
+    );
 
-    expect(ApiService.defaultMlBaseUrl, 'http://10.0.2.2:8000/ml');
+    final first = await stream.first;
+    expect(first, 1);
   });
 
-  test('uses localhost for non-Android platforms', () {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  test('pollStream survives a failing fetch', () async {
+    var calls = 0;
+    final stream = pollStream(
+      const Duration(milliseconds: 5),
+      () async {
+        calls++;
+        if (calls == 1) throw ApiException('boom', 500);
+        return calls;
+      },
+    );
 
-    expect(ApiService.defaultMlBaseUrl, 'http://localhost:8000/ml');
+    // First value may be skipped (error swallowed); wait for a good one.
+    final value = await stream.firstWhere((v) => v >= 2);
+    expect(value, greaterThanOrEqualTo(2));
   });
 }

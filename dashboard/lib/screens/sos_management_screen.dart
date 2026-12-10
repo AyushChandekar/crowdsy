@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/sos_request.dart';
 import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
 import '../widgets/status_chip.dart';
 
 class SOSManagementScreen extends StatefulWidget {
@@ -25,10 +26,11 @@ class SOSManagementScreen extends StatefulWidget {
 class _SOSManagementScreenState extends State<SOSManagementScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  StreamSubscription<QuerySnapshot>? _sosSubscription;
-  StreamSubscription<QuerySnapshot>? _myRequestsSubscription;
+  StreamSubscription<List<SOSRequest>>? _sosSubscription;
+  StreamSubscription<List<SOSRequest>>? _myRequestsSubscription;
   List<SOSRequest> _sosRequests = [];
   List<SOSRequest> _myRequests = [];
+  final ApiService _apiService = ApiService();
   String _statusFilter = 'ALL';
   String _typeFilter = 'ALL';
   bool _isUpdating = false;
@@ -94,19 +96,18 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
     _listenToMyRequests();
   }
 
-  /// Stream of SOS requests raised by the current user.
+  /// Poll of SOS requests raised by the current user (Rust backend).
   void _listenToMyRequests() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     _myRequestsSubscription?.cancel();
-    _myRequestsSubscription = FirebaseFirestore.instance
-        .collection('sos_requests')
-        .where('userId', isEqualTo: uid)
-        .snapshots()
-        .listen((snap) {
-      if (!mounted) return;
-      final list = snap.docs.map((d) => SOSRequest.fromFirestore(d)).toList()
+    _myRequestsSubscription = pollStream(const Duration(seconds: 5), () async {
+      final all = await _apiService.getSOSRequests();
+      final list = all.where((r) => r.userId == uid).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    }).listen((list) {
+      if (!mounted) return;
       setState(() => _myRequests = list);
     }, onError: (e) => debugPrint('My requests error: $e'));
   }
@@ -121,53 +122,51 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
 
   void _listenToSOS() {
     _sosSubscription?.cancel();
-    Query<Map<String, dynamic>> query =
-        FirebaseFirestore.instance.collection('sos_requests');
 
-    // PSU users are restricted to their own emergency type by Firestore rules.
-    // Also enforce it here in the query to avoid permission errors.
-    if (_isVerifiedPSU && _userServiceType.isNotEmpty) {
-      final myEmergencyType = _serviceToEmergency[_userServiceType] ?? '';
-      if (myEmergencyType.isNotEmpty) {
-        query = query.where('emergencyType', isEqualTo: myEmergencyType);
+    // Poll the Rust backend; the UI's PSU/emergency-type/status filters are
+    // applied client-side (the backend enforces the same rules on writes).
+    _sosSubscription = pollStream(const Duration(seconds: 5), () async {
+      final all = await _apiService.getSOSRequests();
+
+      // PSU users only see their own emergency type (as the old Firestore
+      // rules enforced on reads).
+      String? psuType;
+      if (_isVerifiedPSU && _userServiceType.isNotEmpty) {
+        final t = _serviceToEmergency[_userServiceType] ?? '';
+        if (t.isNotEmpty) psuType = t;
       }
-    } else {
-      // Admin / user: respect the UI type filter
-      if (_typeFilter != 'ALL') {
-        query = query.where('emergencyType', isEqualTo: _typeFilter);
-      }
-    }
 
-    if (_statusFilter != 'ALL') {
-      query = query.where('status', isEqualTo: _statusFilter);
-    }
-
-    _sosSubscription = query.snapshots().listen(
-      (snapshot) {
+      final filtered = all.where((r) {
+        if (psuType != null && r.emergencyType != psuType) return false;
+        if (psuType == null &&
+            _typeFilter != 'ALL' &&
+            r.emergencyType != _typeFilter) {
+          return false;
+        }
+        if (_statusFilter != 'ALL' && r.status != _statusFilter) return false;
+        return true;
+      }).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return filtered;
+    }).listen(
+      (requests) {
         if (mounted) {
-          final requests = snapshot.docs
-              .map((doc) => SOSRequest.fromFirestore(doc))
-              .toList();
-          requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
           setState(() => _sosRequests = requests);
         }
       },
-      onError: (e) => debugPrint('SOS stream error: $e'),
+      onError: (e) => debugPrint('SOS poll error: $e'),
     );
   }
 
   Future<void> _updateStatus(String sosId, String newStatus) async {
     setState(() => _isUpdating = true);
     try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      await FirebaseFirestore.instance
-          .collection('sos_requests')
-          .doc(sosId)
-          .update({
-        'status': newStatus,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'responderId': uid,
-      });
+      // The backend validates the caller (admin / matching PSU) and records
+      // the responder from the ID token.
+      final ok = await _apiService.updateSOSStatus(sosId, newStatus);
+      if (!ok) {
+        throw ApiException('Status update rejected', 403);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -405,19 +404,15 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
       return;
     }
 
-    // Save SOS request to Firestore + find nearest servant
+    // Save SOS request via the Rust backend + find nearest servant
     try {
-      await FirebaseFirestore.instance.collection('sos_requests').add({
-        'userId': auth.user!.uid,
-        'emergencyType': type,
-        'lat': userLocation.latitude,
-        'lon': userLocation.longitude,
-        'city': '',
-        'status': 'NEW',
-        'smsStatus': 'PENDING',
-        'whatsappStatus': 'PENDING',
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      await _apiService.createSos(
+        emergencyType: type,
+        lat: userLocation.latitude,
+        lon: userLocation.longitude,
+        city: '',
+        status: 'NEW',
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
@@ -41,7 +40,8 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
   bool _computingRoute = false;
   bool _isAlertExpanded = false;
 
-  StreamSubscription<QuerySnapshot>? _alertSubscription;
+  Timer? _alertPollTimer;
+  bool _crowdAlertVisible = false;
 
   @override
   void initState() {
@@ -60,27 +60,27 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
 
   void _setupAlertListener() {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    if (authProvider.user != null) {
-      _alertSubscription = FirebaseFirestore.instance
-          .collection('user_alerts')
-          .where('userId', isEqualTo: authProvider.user!.uid)
-          .where('read', isEqualTo: false)
-          .orderBy('timestamp', descending: true)
-          .limit(1)
-          .snapshots()
-          .listen((snapshot) {
-        if (snapshot.docs.isNotEmpty) {
-          final alert = snapshot.docs.first.data();
-          _showCrowdAlert(alert, snapshot.docs.first.reference);
+    if (authProvider.user == null) return;
+
+    // The Rust backend serves unread crowd alerts over HTTP — poll instead
+    // of listening to Firestore (same newest-first, limit-1 behaviour).
+    _alertPollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
+      if (!mounted || _crowdAlertVisible) return;
+      try {
+        final alerts = await _apiService.getUserAlerts();
+        if (alerts.isNotEmpty && mounted && !_crowdAlertVisible) {
+          _showCrowdAlert(alerts.first);
         }
-      }, onError: (error) {
-        debugPrint('Firestore Alert Listen Error: $error');
-      });
-    }
+      } catch (e) {
+        debugPrint('Crowd alert poll error: $e');
+      }
+    });
   }
 
-  void _showCrowdAlert(Map<String, dynamic> alert, DocumentReference docRef) {
+  void _showCrowdAlert(Map<String, dynamic> alert) {
     if (!mounted) return;
+    _crowdAlertVisible = true;
+    final alertId = (alert['id'] ?? '').toString();
 
     final message = alert['message'] as String;
     final direction = alert['suggestedDirection'] as String?;
@@ -134,14 +134,21 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              docRef.update({'read': true});
+              if (alertId.isNotEmpty) {
+                _apiService.dismissUserAlert(alertId).catchError((e) {
+                  debugPrint('dismiss failed: $e');
+                  return false;
+                });
+              }
               Navigator.of(ctx).pop();
             },
             child: const Text('Dismiss'),
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      _crowdAlertVisible = false;
+    });
   }
 
   Future<void> _startRoutingFlow() async {
@@ -291,14 +298,14 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
         _estimatingSeconds = 0;
       });
 
-      // Give a clear message when the ML backend is simply not reachable.
-      final String mlUrl = _apiService.mlBaseUrl;
+      // Give a clear message when the backend is simply not reachable.
+      final String apiHost = _apiService.baseUrl;
       final String errorMsg = e.toString().contains('Connection refused') ||
               e.toString().contains('SocketException') ||
               e.toString().contains('Failed host lookup')
-          ? 'ML backend unreachable at $mlUrl.\n'
-              'Android emulator: use 10.0.2.2 (set automatically).\n'
-              'USB device: run adb reverse tcp:8000 tcp:8000.'
+          ? 'Backend unreachable at $apiHost.\n'
+              'Make sure the Rust backend is running and, for mobile, run '
+              'adb reverse tcp:8080 tcp:8080.'
           : 'Crowd estimation failed: $e';
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -718,7 +725,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
 
   @override
   void dispose() {
-    _alertSubscription?.cancel();
+    _alertPollTimer?.cancel();
     _estimatingTimer?.cancel();
     _mapController.dispose();
     super.dispose();
@@ -729,50 +736,47 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
     final authProvider = Provider.of<AuthProvider>(context);
     final trackingService = Provider.of<LocationTrackingService>(context);
 
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('alerts').snapshots(),
+    return StreamBuilder<List<AlertBroadcast>>(
+      stream: pollStream(
+        const Duration(seconds: 10),
+        () => _apiService
+            .getAlerts()
+            .then((list) => list.map(AlertBroadcast.fromJson).toList()),
+      ),
       builder: (context, alertsSnapshot) {
-        return StreamBuilder<QuerySnapshot>(
-          stream:
-              FirebaseFirestore.instance.collection('crowd_tiles').snapshots(),
+        return StreamBuilder<List<CrowdTile>>(
+          stream: pollStream(
+            const Duration(seconds: 5),
+            () => _apiService
+                .getTiles()
+                .then((list) => list.map(CrowdTile.fromJson).toList()),
+          ),
           builder: (context, tileSnapshot) {
             if (tileSnapshot.hasError) {
               return Center(
                 child: Text(
-                  'Permission Denied: Unable to load crowd data.\nPlease check your Firestore Rules.',
+                  'Unable to load crowd data.\nIs the backend running on port 8080?',
                   textAlign: TextAlign.center,
                   style:
                       TextStyle(color: Colors.redAccent.withValues(alpha: 0.8)),
                 ),
               );
             }
-            return StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('user_locations')
-                  .snapshots(),
+            return StreamBuilder<List<Map<String, dynamic>>>(
+              stream: pollStream(const Duration(seconds: 5),
+                  _apiService.getLiveUsers),
               builder: (context, userSnapshot) {
                 if (userSnapshot.hasError) {
                   debugPrint('User Locations Error: ${userSnapshot.error}');
                 }
-                final tiles = tileSnapshot.hasData
-                    ? tileSnapshot.data!.docs
-                        .map((doc) => CrowdTile.fromFirestore(doc))
-                        .toList()
-                    : <CrowdTile>[];
+                final tiles = tileSnapshot.data ?? <CrowdTile>[];
 
-                final userLocations = userSnapshot.hasData
-                    ? userSnapshot.data!.docs
-                        .map((doc) => doc.data() as Map<String, dynamic>? ?? {})
-                        .toList()
-                    : [];
+                final userLocations =
+                    userSnapshot.data ?? <Map<String, dynamic>>[];
 
-                final broadcastAlerts = alertsSnapshot.hasData
-                    ? alertsSnapshot.data!.docs
-                        .map((doc) => AlertBroadcast.fromFirestore(doc))
-                        .where(
-                            (alert) => alert.lat != null && alert.lon != null)
-                        .toList()
-                    : <AlertBroadcast>[];
+                final broadcastAlerts = (alertsSnapshot.data ?? <AlertBroadcast>[])
+                    .where((alert) => alert.lat != null && alert.lon != null)
+                    .toList();
 
                 return Stack(
                   children: [

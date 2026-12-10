@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -7,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/alert_broadcast.dart';
 import '../providers/auth_provider.dart';
+import '../services/api_service.dart';
 
 class AlertBroadcastScreen extends StatefulWidget {
   const AlertBroadcastScreen({super.key});
@@ -22,6 +22,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
   final _cityController = TextEditingController();
   LatLng? _selectedLocation;
   bool _isSending = false;
+  final ApiService _apiService = ApiService();
 
   @override
   void dispose() {
@@ -29,19 +30,6 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     _messageController.dispose();
     _cityController.dispose();
     super.dispose();
-  }
-
-  /// Fetches the current user's display name from Firestore users collection.
-  Future<String> _fetchCurrentUserName() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return 'Unknown';
-    try {
-      final doc =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      return doc.data()?['name'] ?? 'Unknown';
-    } catch (_) {
-      return 'Unknown';
-    }
   }
 
   Future<void> _pickLocationOnMap() async {
@@ -152,19 +140,15 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     setState(() => _isSending = true);
 
     try {
-      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-      final creatorName = await _fetchCurrentUserName();
-
-      await FirebaseFirestore.instance.collection('alerts').add({
-        'title': _titleController.text.trim(),
-        'message': _messageController.text.trim(),
-        'targetCity': _cityController.text.trim(),
-        'lat': _selectedLocation?.latitude,
-        'lon': _selectedLocation?.longitude,
-        'createdAt': FieldValue.serverTimestamp(),
-        'createdBy': uid,
-        'createdByName': creatorName,
-      });
+      // Backend: admin-only check, stores creator from the ID token, then
+      // pushes to the city's FCM topic.
+      await _apiService.broadcastAlert(
+        title: _titleController.text.trim(),
+        message: _messageController.text.trim(),
+        city: _cityController.text.trim(),
+        lat: _selectedLocation?.latitude,
+        lon: _selectedLocation?.longitude,
+      );
 
       if (mounted) {
         _titleController.clear();
@@ -434,16 +418,15 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     }
 
     try {
-      await FirebaseFirestore.instance
-          .collection('alerts')
-          .doc(alert.alertId)
-          .update({
-        'title': editTitleCtrl.text.trim(),
-        'message': editMsgCtrl.text.trim(),
-        'targetCity': editCityCtrl.text.trim(),
-        'lat': editLocation?.latitude,
-        'lon': editLocation?.longitude,
-      });
+      final ok = await _apiService.updateAlert(
+        alert.alertId,
+        title: editTitleCtrl.text.trim(),
+        message: editMsgCtrl.text.trim(),
+        city: editCityCtrl.text.trim(),
+        lat: editLocation?.latitude,
+        lon: editLocation?.longitude,
+      );
+      if (!ok) throw ApiException('Update rejected', 403);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -502,10 +485,8 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     if (confirmed != true) return;
 
     try {
-      await FirebaseFirestore.instance
-          .collection('alerts')
-          .doc(alert.alertId)
-          .delete();
+      final ok = await _apiService.deleteAlert(alert.alertId);
+      if (!ok) throw ApiException('Delete rejected', 403);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -762,8 +743,13 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
           ),
           const SizedBox(height: 12),
 
-          StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance.collection('alerts').snapshots(),
+          StreamBuilder<List<AlertBroadcast>>(
+            stream: pollStream(
+              const Duration(seconds: 10),
+              () => _apiService
+                  .getAlerts()
+                  .then((list) => list.map(AlertBroadcast.fromJson).toList()),
+            ),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
@@ -779,9 +765,11 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                 );
               }
 
-              final docs = snapshot.data?.docs ?? [];
+              final alerts = (snapshot.data ?? <AlertBroadcast>[])
+                  .toList()
+                ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-              if (docs.isEmpty) {
+              if (alerts.isEmpty) {
                 return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -800,10 +788,6 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                   ),
                 );
               }
-
-              final alerts =
-                  docs.map((d) => AlertBroadcast.fromFirestore(d)).toList();
-              alerts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
               return ListView.separated(
                 shrinkWrap: true,
