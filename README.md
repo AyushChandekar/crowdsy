@@ -366,40 +366,93 @@ Rules of the road:
 
 ---
 
-## 11. Future deployment on Render (guide only — not deployed)
+## 11. Deployment: Hugging Face + Render free tier (guide only — not deployed)
 
-> This section is documentation only. Nothing in this migration was
-> deployed; local development runs entirely on your machine.
+> This section is documentation only. Nothing here was deployed; local
+> development runs entirely on your machine.
 
-When you choose to deploy later (Render's free tier works for a trial):
+The zero-cost split: **model weights on Hugging Face**, **API on Render's free
+instance**, **Flutter Web as a static site**.
 
-1. **Backend as a Web Service**
-   * Root directory: `backend`
-   * Build: `cargo build --release`
-   * Start: `./target/release/crowdsy-backend`
-   * Health check path: `/health`
-   * Environment (all via Render dashboard → Environment, never in git):
-     `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
-     `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_KEY` (paste the JSON
-     content — write it to a file at startup or use a secret file),
-     `OPENWEATHER_API_KEY`, `TWILIO_*`, `PET_*`, `BIND_ADDR=0.0.0.0:10000`
-     (Render assigns the port via `PORT` — wire `BIND_ADDR` accordingly).
-   * **Disk**: attach a persistent disk and put
-     `PET_Finetuned.safetensors` on it (`PET_MODEL_PATH=/opt/crowdsy/countModel/PET_Finetuned.safetensors`) —
-     free instances have ephemeral filesystems.
-2. **Flutter Web as a Static Site**
-   * Build: `cd dashboard && flutter build web --release`
-   * Publish directory: `dashboard/build/web`
-   * `--dart-define=CROWDSY_API_BASE_URL=https://your-backend.onrender.com/api`
-   * Or keep Firebase Hosting for the web app (the existing
-     `firebase/firebase.json` hosting block already points at
-     `dashboard/build/web`).
-3. **Free-tier caveats**: instances sleep after inactivity (first request
-   wakes them — fine for demos); Supabase pooler limits concurrent
-   connections (the backend pools at 10); Render's free Postgres is not
-   used — you keep your Supabase project.
-4. **Never** put service-account keys or Supabase service-role keys in the
-   repo or in client builds — they belong in Render environment variables.
+**Why this build has no PET counting.** Render's free instance gives 512 MB RAM
+and no persistent disk, and the Candle checkpoint alone is 214 MB. So the free
+image is built with `--build-arg CARGO_FEATURES=none`
+(`cargo build --release --no-default-features`) — a ~10 MB binary that peaks far
+below the RAM cap. `/api/crowd/estimate` answers **503**; every other endpoint
+works normally. Hugging Face cannot host the Rust service itself: since
+September 2026 Gradio and Docker Spaces require a paid plan, and only Static
+Spaces stay free.
+
+### 11.1 Put the checkpoint on Hugging Face (free)
+
+Public model repos cost nothing and hold the 214 MB SafeTensors file, which is
+gitignored and therefore absent from Render's Git-based build.
+
+```bash
+pip install -U "huggingface_hub[cli]"
+huggingface-cli login
+huggingface-cli repo create crowdsy-pet --repo-type model
+cd backend/countModel
+huggingface-cli upload <your-username>/crowdsy-pet PET_Finetuned.safetensors
+```
+
+That yields a permanent URL, used as `PET_MODEL_URL` by any host running the
+Candle build (the image entrypoint downloads it at boot when the file is
+missing):
+
+```
+PET_MODEL_URL=https://huggingface.co/<your-username>/crowdsy-pet/resolve/main/PET_Finetuned.safetensors
+```
+
+### 11.2 Backend on Render free
+
+`render.yaml` at the repository root encodes this already. In the Render
+dashboard: **New +** → **Blueprint** → select the repository. Render builds
+`backend/Dockerfile`, then prompts for every variable marked `sync: false`.
+
+Note on the free build: Render's Blueprint has no `dockerBuildArgs` field.
+Instead it translates a service's **environment variables into Docker build
+args**, so `render.yaml` simply declares `CARGO_FEATURES=none` under `envVars`;
+that value reaches the Dockerfile's `ARG CARGO_FEATURES` and selects the
+Candle-free build. (Manual/local builds instead pass
+`--build-arg CARGO_FEATURES=none`.)
+
+Environment (dashboard → Environment, never in git):
+
+| Variable | Notes |
+| --- | --- |
+| `SUPABASE_DB_URL` | Supabase dashboard → Connect → Postgres. URL-encode `@` as `%40`. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage uploads for lost-person images. |
+| `FIREBASE_SERVICE_ACCOUNT_KEY` | Paste the **whole JSON** — the entrypoint writes it to `/tmp` and repoints the app at that file. |
+| `FIREBASE_PROJECT_ID` | `crowdsy-v1` |
+| `OPENWEATHER_API_KEY`, `TWILIO_*` | Optional. |
+
+`BIND_ADDR` needs no configuration: Render publishes the port as `$PORT` and the
+image entrypoint maps it to `BIND_ADDR` at startup.
+
+### 11.3 Flutter Web as a static site
+
+```bash
+cd dashboard
+flutter build web --release \
+  --dart-define=CROWDSY_API_BASE_URL=https://crowdsy-backend.onrender.com/api
+```
+
+Publish `dashboard/build/web` to Firebase Hosting (`firebase/firebase.json`
+already points there) or to Render's own static site. The API base URL is baked
+in at compile time, so changing the backend URL means rebuilding the web app.
+
+### 11.4 Free-tier caveats and the upgrade path
+
+* Render free instances sleep after 15 minutes idle; the first request
+  cold-starts them. The 5-minute prediction job pauses while asleep and resumes
+  on wake.
+* No crowd counting on this tier (`/api/crowd/estimate` → 503).
+* To re-enable PET at no cost, run the full image on an always-on host with
+  ≥1 GB RAM — Oracle Cloud Always Free (2 Arm cores / 12 GB) or Northflank's
+  sandbox — using `--build-arg CARGO_FEATURES=native-pet` plus `PET_MODEL_URL`.
+* **Never** commit service-account keys or Supabase service-role keys — they
+  belong in the host's environment variables only.
 
 ---
 

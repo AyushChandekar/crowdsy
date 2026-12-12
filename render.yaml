@@ -1,0 +1,58 @@
+# Render Blueprint — the zero-cost deployment for the Crowdsy backend.
+#
+# Deploy: Render Dashboard → New + → Blueprint → select this repository.
+# Render reads this file, builds backend/Dockerfile and starts the service.
+#
+# This build ships WITHOUT the native PET runtime (CARGO_FEATURES=none) because
+# Render's free instance gives 512 MB RAM and no persistent disk, while the
+# Candle checkpoint alone is 214 MB. In this configuration /api/crowd/estimate
+# answers 503 instead of counting; every other endpoint is unaffected.
+# To re-enable PET, raise `plan` to at least standard (2 GB), set
+# CARGO_FEATURES back to native-pet, and set PET_MODEL_URL (see README §11).
+services:
+  - type: web
+    name: crowdsy-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      # Render publishes its port as $PORT; the image entrypoint maps it to
+      # BIND_ADDR, so no port variable is needed here.
+      #
+      # IMPORTANT: Render has no `dockerBuildArgs` Blueprint field. It DOES
+      # translate a service's environment variables into Docker build args
+      # (see https://render.com/docs/docker#environment-variable-translation),
+      # so this value reaches the Dockerfile's `ARG CARGO_FEATURES` at build
+      # time and selects the Candle-free build that fits the 512 MB free tier.
+      - key: CARGO_FEATURES
+        value: none
+      - key: RUST_LOG
+        value: info,sqlx=warn,tower_http=info
+      # Non-secret defaults.
+      - key: FIREBASE_PROJECT_ID
+        value: crowdsy-v1
+      - key: SUPABASE_STORAGE_BUCKET
+        value: lost-person-images
+      # Secrets — `sync: false` makes Render prompt for these on first deploy
+      # and keeps them out of this file (and out of git).
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_KEY
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        sync: false
+      - key: TWILIO_WHATSAPP_NUMBER
+        sync: false

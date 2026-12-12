@@ -1,8 +1,10 @@
 # Multi-stage build for the Crowdsy Rust backend (axum + sqlx + Candle PET).
-# Self-contained image so it can run on Leapcell (or any Docker host: Render,
-# Fly.io, Cloud Run, a VPS).
+# Self-contained image so it can run on Render (or any Docker host: Fly.io,
+# Cloud Run, a VPS).
 #
 # Build:  docker build -t crowdsy-backend ./backend
+# Free tier (no Candle — fits 512 MB RAM and needs no persistent disk):
+#         docker build --build-arg CARGO_FEATURES=none -t crowdsy-backend ./backend
 # Run:    docker run --rm -p 8080:8080 --env-file backend/.env crowdsy-backend
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -20,8 +22,18 @@ COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY migrations ./migrations
 
+# Cargo features to compile in.
+#   native-pet (default) — Candle PET crowd counting. Needs ~1 GB RAM at runtime
+#                          plus the 214 MB SafeTensors checkpoint.
+#   none                 — no Candle. Use this for RAM-capped free tiers (Render
+#                          free = 512 MB); /api/crowd/estimate then returns 503.
+ARG CARGO_FEATURES="native-pet"
+
 # --locked keeps the build reproducible with the committed Cargo.lock.
-RUN cargo build --release --locked
+RUN case "$CARGO_FEATURES" in \
+        ""|none) cargo build --release --locked --no-default-features ;; \
+        *)       cargo build --release --locked --no-default-features --features "$CARGO_FEATURES" ;; \
+    esac
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 2 — runtime
@@ -39,7 +51,7 @@ WORKDIR /app
 
 COPY --from=builder /build/target/release/crowdsy-backend /app/crowdsy-backend
 
-# PET checkpoint. The 214 MB .safetensors file is gitignored, so when Leapcell
+# PET checkpoint. The 214 MB .safetensors file is gitignored, so when the host
 # builds from Git this folder only carries .gitkeep — the entrypoint then pulls
 # it from PET_MODEL_URL at boot. When the file IS present in the build context
 # (local build / committed via LFS) it gets baked in and no download happens.
@@ -50,14 +62,19 @@ ENV BIND_ADDR=0.0.0.0:8080 \
     RUST_LOG=info,sqlx=warn,tower_http=info
 
 # Bootstrap script:
-#  1. Config reads FIREBASE_SERVICE_ACCOUNT_KEY as a FILE PATH, but hosts like
-#     Leapcell only hand you env vars. If the value looks like raw JSON, persist
-#     it to /tmp and repoint the app at that file.
+#  0. PaaS hosts (Render, Cloud Run, Leapcell) publish the port as $PORT, but the
+#     app's config reads BIND_ADDR — map one to the other.
+#  1. Config reads FIREBASE_SERVICE_ACCOUNT_KEY as a FILE PATH, but such hosts
+#     only hand you env vars. If the value looks like raw JSON, persist it to
+#     /tmp and repoint the app at that file.
 #  2. If the PET checkpoint is absent and PET_MODEL_URL is set, download it to
-#     /tmp (Leapcell's only writable dir) and point PET_MODEL_PATH at it.
+#     /tmp (the only writable dir on those hosts) and point PET_MODEL_PATH at it.
 RUN { \
         echo '#!/bin/sh'; \
         echo 'set -e'; \
+        echo 'if [ -n "$PORT" ]; then'; \
+        echo '  export BIND_ADDR="0.0.0.0:$PORT"'; \
+        echo 'fi'; \
         echo 'if [ -n "$FIREBASE_SERVICE_ACCOUNT_KEY" ] && [ ! -f "$FIREBASE_SERVICE_ACCOUNT_KEY" ]; then'; \
         echo '  printf "%s" "$FIREBASE_SERVICE_ACCOUNT_KEY" > /tmp/serviceAccountKey.json'; \
         echo '  export FIREBASE_SERVICE_ACCOUNT_KEY=/tmp/serviceAccountKey.json'; \
@@ -73,5 +90,6 @@ RUN { \
 
 EXPOSE 8080
 
-# In the Leapcell dashboard set BIND_ADDR=0.0.0.0:$PORT if it assigns a port.
+# BIND_ADDR follows $PORT when the host provides one; otherwise it stays
+# 0.0.0.0:8080 (set above). Override BIND_ADDR on hosts that use neither.
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
