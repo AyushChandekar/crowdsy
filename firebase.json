@@ -1,9 +1,9 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firebase/firestore.rules"
   },
   "hosting": {
-    "public": "../dashboard/build/web",
+    "public": "dashboard/build/web",
     "ignore": [
       "firebase.json",
       "**/.*",

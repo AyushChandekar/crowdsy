@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "crowdsy-v1",
+    "prod-v1": "crowdsy-v1"
+  },
+  "targets": {},
+  "etags": {}
+}

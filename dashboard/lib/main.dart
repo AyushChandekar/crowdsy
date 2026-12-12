@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +23,16 @@ void main() async {
     // Already initialized
   }
 
-  await NotificationService().initialize();
+  // Push notifications are mobile-only: the web build has no VAPID key or
+  // firebase-messaging-sw.js, so FirebaseMessaging.getToken() throws there.
+  // This must never block the first frame, or the app renders a blank page.
+  if (!kIsWeb) {
+    try {
+      await NotificationService().initialize();
+    } catch (_) {
+      // Notifications unavailable — continue without them.
+    }
+  }
 
   runApp(const CrowdsyDashboard());
 }

@@ -423,12 +423,27 @@ Environment (dashboard → Environment, never in git):
 | --- | --- |
 | `SUPABASE_DB_URL` | Supabase dashboard → Connect → Postgres. URL-encode `@` as `%40`. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage uploads for lost-person images. |
-| `FIREBASE_SERVICE_ACCOUNT_KEY` | Paste the **whole JSON** — the entrypoint writes it to `/tmp` and repoints the app at that file. |
+| `FIREBASE_SERVICE_ACCOUNT_KEY` | Set it to the **path** `/etc/secrets/serviceAccountKey.json` — see the Secret File note below. Do **not** paste the raw JSON into an env var. |
 | `FIREBASE_PROJECT_ID` | `crowdsy-v1` |
 | `OPENWEATHER_API_KEY`, `TWILIO_*` | Optional. |
 
 `BIND_ADDR` needs no configuration: Render publishes the port as `$PORT` and the
 image entrypoint maps it to `BIND_ADDR` at startup.
+
+**Firebase key: use a Secret File, not an env var.** The service-account key is a
+multi-line JSON document; pasting it into a Render environment variable is
+fragile (quotes/newlines get mangled, and the app then fails at startup with
+`invalid service account JSON: trailing characters ...`). Instead:
+
+1. Render dashboard → service → **Environment** → **Secret Files** → **Add file**.
+2. File name: `serviceAccountKey.json` (contents: paste the JSON from
+   `backend/serviceAccountKey.json`).
+3. Set the env var `FIREBASE_SERVICE_ACCOUNT_KEY=/etc/secrets/serviceAccountKey.json`.
+
+Render mounts secret files at `/etc/secrets/<filename>` at runtime. The
+entrypoint sees that the path exists and reads it directly; it only falls back to
+writing a `/tmp` file when the value is raw JSON. `backend/.dockerignore`
+already excludes `serviceAccountKey.json`, so it never lands in the image.
 
 ### 11.3 Flutter Web as a static site
 
@@ -438,9 +453,22 @@ flutter build web --release \
   --dart-define=CROWDSY_API_BASE_URL=https://crowdsy-backend.onrender.com/api
 ```
 
-Publish `dashboard/build/web` to Firebase Hosting (`firebase/firebase.json`
-already points there) or to Render's own static site. The API base URL is baked
-in at compile time, so changing the backend URL means rebuilding the web app.
+Publish `dashboard/build/web` to Firebase Hosting or to Render's own static site.
+The API base URL is baked in at compile time, so changing the backend URL means
+rebuilding the web app.
+
+The Firebase config lives at the **repository root** (`firebase.json` +
+`.firebaserc`), because the CLI refuses a `hosting.public` path outside the
+config's directory. Deploy from the root:
+
+```powershell
+cd <repository root>
+firebase use --add          # once: pick crowdsy-v1
+firebase deploy --only hosting,firestore:rules
+```
+
+The Flutter web app runs at `https://crowdsy-v1.web.app` (auto-authorized in
+Firebase Auth).
 
 ### 11.4 Free-tier caveats and the upgrade path
 

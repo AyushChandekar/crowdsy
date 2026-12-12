@@ -30,11 +30,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'YOUR_ANDROID_API_KEY',
-    appId: 'YOUR_ANDROID_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_STORAGE_BUCKET',
+    apiKey: 'AIzaSyBf6Jd-foMNatDCCngEDGTwKlHsxBSa6DY',
+    appId: '1:107129198382:android:ceb835ec47410395480cbf',
+    messagingSenderId: '107129198382',
+    projectId: 'crowdsy-v1',
+    storageBucket: 'crowdsy-v1.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
