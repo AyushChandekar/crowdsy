@@ -13,6 +13,8 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../services/location_tracking_service.dart';
 import '../services/route_service.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class CrowdMonitorScreen extends StatefulWidget {
   const CrowdMonitorScreen({super.key});
@@ -89,20 +91,22 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
             const Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
             const SizedBox(width: 12),
-            const Text('Crowd Alert', style: TextStyle(color: Colors.white)),
+            Text('Crowd Alert',
+                style: TextStyle(color: context.palette.textPrimary)),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(message, style: const TextStyle(color: Colors.white70)),
+            Text(message,
+                style: TextStyle(color: context.palette.textSecondary)),
             if (direction != null) ...[
               const SizedBox(height: 16),
               Container(
@@ -324,7 +328,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -336,18 +340,18 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                   const Icon(Icons.people_alt_rounded,
                       color: Colors.blueAccent),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Crowd Detection',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.palette.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white70),
+                    icon: Icon(Icons.close, color: context.palette.textSecondary),
                     onPressed: () => Navigator.of(ctx).pop(),
                   ),
                 ],
@@ -387,9 +391,10 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'Detected Count: ',
-                      style: TextStyle(color: Colors.white70, fontSize: 16),
+                      style: TextStyle(
+                          color: context.palette.textSecondary, fontSize: 16),
                     ),
                     Text(
                       '$count',
@@ -403,9 +408,10 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Green points represent detected persons',
-                style: TextStyle(color: Colors.white38, fontSize: 11),
+                style:
+                    TextStyle(color: context.palette.textFaint, fontSize: 11),
               ),
             ],
           ),
@@ -479,7 +485,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
@@ -516,8 +522,8 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                           ),
                           Text(
                             alert.title,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: context.palette.textPrimary,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
@@ -526,7 +532,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white54),
+                      icon: Icon(Icons.close, color: context.palette.textFaint),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
@@ -534,8 +540,8 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                 const SizedBox(height: 20),
                 Text(
                   alert.message,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontSize: 14,
                     height: 1.5,
                   ),
@@ -575,18 +581,19 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: context.palette.panelAlt,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: Colors.white54),
+          Icon(icon, size: 14, color: context.palette.textFaint),
           const SizedBox(width: 8),
           Text(
             label,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+            style:
+                TextStyle(color: context.palette.textSecondary, fontSize: 12),
           ),
         ],
       ),
@@ -599,7 +606,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -626,15 +633,15 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                     Expanded(
                       child: Text(
                         'Zone Details',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.palette.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white70),
+                      icon: Icon(Icons.close, color: context.palette.textSecondary),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
@@ -703,7 +710,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
               label,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: context.palette.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -711,9 +718,9 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: Colors.white,
+                color: context.palette.textPrimary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -735,6 +742,14 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final trackingService = Provider.of<LocationTrackingService>(context);
+
+    // `/crowd` is the router's initial location, so this screen can build
+    // before the Firebase session is restored. Polling the protected
+    // endpoints without a token makes the backend log "missing bearer
+    // token" 401s — wait for a user session first.
+    if (authProvider.user == null) {
+      return const SkeletonMapScreen();
+    }
 
     return StreamBuilder<List<AlertBroadcast>>(
       stream: pollStream(
@@ -991,13 +1006,12 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                             : 80, // Increased width slightly for breathing room
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFF1A2632).withValues(alpha: 0.75),
+                          color: context.palette.panel.withValues(alpha: 0.75),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: trackingService.isTracking
                                 ? Colors.orangeAccent.withValues(alpha: 0.7)
-                                : Colors.white10,
+                                : context.palette.textFaint,
                             width: 2.5,
                           ),
                           boxShadow: [
@@ -1043,15 +1057,17 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                                 color:
                                                     trackingService.isTracking
                                                         ? Colors.orangeAccent
-                                                        : Colors.white24,
+                                                        : context
+                                                            .palette.textFaint,
                                                 size: 24,
                                               ),
                                               if (_isAlertExpanded) ...[
                                                 const SizedBox(width: 10),
-                                                const Text(
+                                                Text(
                                                   'Visualization',
                                                   style: TextStyle(
-                                                    color: Colors.white70,
+                                                    color: context
+                                                        .palette.textSecondary,
                                                     fontWeight: FontWeight.bold,
                                                     fontSize: 14,
                                                   ),
@@ -1080,7 +1096,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                                     .keyboard_arrow_up_rounded
                                                 : Icons
                                                     .keyboard_arrow_down_rounded,
-                                            color: Colors.white24,
+                                            color: context.palette.textFaint,
                                             size: 18,
                                           ),
                                         ),
@@ -1103,8 +1119,9 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Divider(
-                                            color: Colors.white10, height: 8),
+                                        Divider(
+                                            color: context.palette.border,
+                                            height: 8),
                                         const SizedBox(height: 8),
                                         Row(
                                           children: [
@@ -1145,7 +1162,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1A2632)
+                              color: context.palette.panel
                                   .withValues(alpha: 0.95),
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
@@ -1177,16 +1194,17 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                     _computingRoute
                                         ? 'Calculating safe route...'
                                         : 'Tap on map for destination',
-                                    style: const TextStyle(
-                                        color: Colors.white,
+                                    style: TextStyle(
+                                        color: context.palette.textPrimary,
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 IconButton(
-                                  icon: const Icon(Icons.close,
-                                      color: Colors.white70, size: 18),
+                                  icon: Icon(Icons.close,
+                                      color: context.palette.textSecondary,
+                                      size: 18),
                                   onPressed: _cancelRouting,
                                   constraints: const BoxConstraints(),
                                   padding: EdgeInsets.zero,
@@ -1207,8 +1225,8 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
-                            color:
-                                const Color(0xFF1A2632).withValues(alpha: 0.95),
+                            color: context.palette.panel
+                                .withValues(alpha: 0.95),
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
@@ -1227,18 +1245,17 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Safe Route Active',
                                       style: TextStyle(
-                                          color: Colors.white,
+                                          color: context.palette.textPrimary,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13),
                                     ),
                                     Text(
                                       '${(trackingService.routeResult!.totalDistanceMeters / 1000).toStringAsFixed(2)} km | ${trackingService.routeResult!.estimatedMinutes.toStringAsFixed(0)} min',
                                       style: TextStyle(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.7),
+                                          color: context.palette.textPrimary,
                                           fontSize: 11),
                                     ),
                                   ],
@@ -1281,7 +1298,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                       : 'Route',
                                   style: const TextStyle(fontSize: 12)),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1A2632)
+                                backgroundColor: context.palette.panel
                                     .withValues(alpha: 0.75),
                                 foregroundColor: trackingService.isRoutingMode
                                     ? Colors.redAccent
@@ -1321,7 +1338,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                 style: const TextStyle(fontSize: 12),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1A2632)
+                                backgroundColor: context.palette.panel
                                     .withValues(alpha: 0.75),
                                 foregroundColor: Colors.blueAccent,
                                 padding: const EdgeInsets.symmetric(
@@ -1344,7 +1361,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                       child: FloatingActionButton(
                         onPressed: _locatingUser ? null : _fetchUserLocation,
                         backgroundColor:
-                            const Color(0xFF1A2632).withValues(alpha: 0.75),
+                            context.palette.panel.withValues(alpha: 0.75),
                         elevation: 0,
                         child: _locatingUser
                             ? const SizedBox(
@@ -1362,12 +1379,12 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
 
                     // Loading indicator
                     if (tileSnapshot.connectionState == ConnectionState.waiting)
-                      const Positioned(
+                      Positioned(
                         top: 16,
                         left: 16,
                         child: Card(
-                          color: Color(0xFF1A2632),
-                          child: Padding(
+                          color: context.palette.panel,
+                          child: const Padding(
                             padding: EdgeInsets.all(12),
                             child: SizedBox(
                               width: 20,
@@ -1399,12 +1416,12 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.blueAccent.withValues(alpha: 0.2)
-              : Colors.white.withValues(alpha: 0.05),
+              : context.palette.panelAlt,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
                 ? Colors.blueAccent.withValues(alpha: 0.5)
-                : Colors.white10,
+                : context.palette.border,
           ),
         ),
         child: Row(
@@ -1412,13 +1429,17 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
           children: [
             Icon(icon,
                 size: 14,
-                color: isSelected ? Colors.blueAccent : Colors.white60),
+                color: isSelected
+                    ? Colors.blueAccent
+                    : context.palette.textSecondary),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? Colors.blueAccent : Colors.white60,
+                  color: isSelected
+                      ? Colors.blueAccent
+                      : context.palette.textSecondary,
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),

@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+import '../widgets/skeleton.dart';
+
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
 
@@ -64,12 +67,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'User Management',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: context.palette.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -77,20 +80,20 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               'Verify and manage public service personnel',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.white.withValues(alpha: 0.6),
+                color: context.palette.textSecondary,
               ),
             ),
             const SizedBox(height: 20),
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF1A2632),
+                color: context.palette.panel,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: TabBar(
                 indicatorColor: Colors.blueAccent,
                 indicatorWeight: 3,
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white.withValues(alpha: 0.5),
+                labelColor: context.palette.textPrimary,
+                unselectedLabelColor: context.palette.textSecondary,
                 labelStyle: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
@@ -130,7 +133,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const SkeletonUserList(count: 4);
         }
 
         if (snapshot.hasError) {
@@ -155,13 +158,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.hourglass_empty_rounded,
-                    size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                    size: 64, color: context.palette.textFaint),
                 const SizedBox(height: 16),
                 Text(
                   'No pending verifications',
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.white.withValues(alpha: 0.5),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ],
@@ -188,7 +191,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             final createdAt = (user['createdAt'] as Timestamp?)?.toDate();
 
             return Card(
-              color: const Color(0xFF1A2632),
+              color: context.palette.panel,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -213,10 +216,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             children: [
                               Text(
                                 user['name'] ?? 'Unknown',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: context.palette.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -224,7 +227,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 user['email'] ?? '',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Colors.white.withValues(alpha: 0.6),
+                                  color: context.palette.textSecondary,
                                 ),
                               ),
                             ],
@@ -255,7 +258,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       children: [
                         _infoChip(Icons.location_city_rounded,
                             user['city'] ?? 'N/A'),
-                        _infoChip(Icons.local_police_outlined,
+                        _infoChip(_serviceIcon(user['serviceType'] as String?),
                             user['serviceType'] ?? 'N/A'),
                         if (createdAt != null)
                           _infoChip(Icons.calendar_today_rounded,
@@ -321,7 +324,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const SkeletonDataTable(rows: 5);
         }
 
         if (snapshot.hasError) {
@@ -346,13 +349,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.verified_user_outlined,
-                    size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                    size: 64, color: context.palette.textFaint),
                 const SizedBox(height: 16),
                 Text(
                   'No verified users yet',
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.white.withValues(alpha: 0.5),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ],
@@ -371,7 +374,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
         return Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF1A2632),
+            color: context.palette.panel,
             borderRadius: BorderRadius.circular(12),
           ),
           child: SingleChildScrollView(
@@ -379,40 +382,40 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             child: SingleChildScrollView(
               child: DataTable(
                 headingRowColor: WidgetStateProperty.all(
-                  const Color(0xFF1E2D3D),
+                  context.palette.panelAlt,
                 ),
                 dataRowColor: WidgetStateProperty.resolveWith(
                   (states) {
                     if (states.contains(WidgetState.hovered)) {
-                      return const Color(0xFF223344);
+                      return context.palette.panelAlt;
                     }
                     return Colors.transparent;
                   },
                 ),
                 columnSpacing: 32,
-                columns: const [
+                columns: [
                   DataColumn(
                     label: Text('NAME',
                         style: TextStyle(
-                            color: Colors.white70,
+                            color: context.palette.textSecondary,
                             fontWeight: FontWeight.w600)),
                   ),
                   DataColumn(
                     label: Text('EMAIL',
                         style: TextStyle(
-                            color: Colors.white70,
+                            color: context.palette.textSecondary,
                             fontWeight: FontWeight.w600)),
                   ),
                   DataColumn(
                     label: Text('SERVICE TYPE',
                         style: TextStyle(
-                            color: Colors.white70,
+                            color: context.palette.textSecondary,
                             fontWeight: FontWeight.w600)),
                   ),
                   DataColumn(
                     label: Text('CITY',
                         style: TextStyle(
-                            color: Colors.white70,
+                            color: context.palette.textSecondary,
                             fontWeight: FontWeight.w600)),
                   ),
                 ],
@@ -421,8 +424,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     DataCell(
                       Text(
                         user['name'] ?? 'Unknown',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.palette.textPrimary,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
@@ -431,8 +434,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     DataCell(
                       Text(
                         user['email'] ?? '',
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 13),
+                        style: TextStyle(
+                            color: context.palette.textSecondary, fontSize: 13),
                       ),
                     ),
                     DataCell(
@@ -456,8 +459,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     DataCell(
                       Text(
                         user['city'] ?? '',
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 13),
+                        style: TextStyle(
+                            color: context.palette.textSecondary, fontSize: 13),
                       ),
                     ),
                   ]);
@@ -470,17 +473,32 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     );
   }
 
+  /// Icon matching a public-service type — the police badge must not be reused
+  /// for Fire or Ambulance personnel.
+  IconData _serviceIcon(String? serviceType) {
+    switch (serviceType) {
+      case 'Fire':
+        return Icons.local_fire_department_rounded;
+      case 'Police':
+        return Icons.local_police_rounded;
+      case 'Ambulance':
+        return Icons.medical_services_rounded;
+      default:
+        return Icons.badge_rounded;
+    }
+  }
+
   Widget _infoChip(IconData icon, String text) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: Colors.white.withValues(alpha: 0.5)),
+        Icon(icon, size: 14, color: context.palette.textSecondary),
         const SizedBox(width: 4),
         Text(
           text,
           style: TextStyle(
             fontSize: 13,
-            color: Colors.white.withValues(alpha: 0.7),
+            color: context.palette.textPrimary,
           ),
         ),
       ],

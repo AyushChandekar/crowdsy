@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'config/firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/theme_provider.dart';
 import 'router.dart';
 import 'services/notification_service.dart';
 import 'services/location_tracking_service.dart';
@@ -57,12 +58,19 @@ class _CrowdsyDashboardState extends State<CrowdsyDashboard> {
       providers: [
         ChangeNotifierProvider.value(value: _authProvider),
         ChangeNotifierProvider(create: (_) => LocationTrackingService()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
-      child: MaterialApp.router(
-        title: 'Crowdsy',
-        debugShowCheckedModeBanner: false,
-        theme: buildDarkTheme(),
-        routerConfig: _router,
+      child: Consumer<ThemeProvider>(
+        builder: (context, themeProvider, _) {
+          return MaterialApp.router(
+            title: 'Crowdsy',
+            debugShowCheckedModeBanner: false,
+            theme: buildLightTheme(),
+            darkTheme: buildDarkTheme(),
+            themeMode: themeProvider.themeMode,
+            routerConfig: _router,
+          );
+        },
       ),
     );
   }

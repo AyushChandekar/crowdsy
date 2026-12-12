@@ -60,7 +60,6 @@ full feature-by-feature migration audit.
 | `tools/pet_export/` | Original Python PET reference code, retained for comparison; not used by the Rust build or runtime. |
 | `firebase/` | Firestore rules + Firebase Hosting config (identity data only). |
 | `scripts/` | Windows PowerShell setup/run scripts. |
-| `seed_admin.js` | Seeds the first admin user into Firebase Auth + Firestore. |
 | `docs/MIGRATION_PLAN.md` | Migration audit and design record. |
 
 ---
@@ -72,7 +71,6 @@ full feature-by-feature migration audit.
 | [Rust (rustup)](https://rustup.rs) | backend | `winget install Rustlang.Rustup` |
 | [Flutter SDK](https://docs.flutter.dev/get-started/install/windows) ≥ 3.16 | app | `winget install Google.Flutter` |
 | Git | everything | |
-| Node.js (optional) | `seed_admin.js` only | `npm install` at repo root |
 | Android platform-tools (optional) | mobile runs | `winget install Google.PlatformTools` |
 
 **No Java. No Python or ONNX conversion is required for PET inference. No paid services required.**
@@ -111,10 +109,16 @@ Dashboard → Database → Extensions → `postgis`).
 
 ### 3.2 Firebase (once)
 
-```powershell
-npm install            # repo root — firebase-admin for the seed script
-node seed_admin.js     # creates admin@crowdsy.com / admin@1920  (change it!)
-```
+Accounts are created directly in the
+[Firebase console](https://console.firebase.google.com) — no Node/npm step.
+For each user:
+
+1. **Authentication → Users → Add user**: enter the email + password.
+2. Copy the generated **UID**, then in **Firestore → `users`** create a
+   document with that UID as the document ID and the fields the app expects:
+   `name`, `email`, `city`, `role` (`citizen` | `publicService` | `admin`),
+   and — for `publicService` — `serviceType` (`Fire` | `Police` | `Ambulance`)
+   plus `verificationStatus` (`APPROVED` so they can act on SOS).
 
 The Flutter app's Firebase config lives in
 `dashboard/lib/config/firebase_options.dart` (web key is set; **Android/iOS
@@ -213,7 +217,7 @@ flutter test                   # API base URL + polling helper tests
 
 1. `scripts\start-all.ps1`
 2. `curl http://localhost:8080/health` → `{"status":"UP",…}`
-3. Log in on http://localhost:3000 (seed an admin first with `node seed_admin.js`).
+3. Log in on http://localhost:3000 with an account created in the Firebase console (§3.2).
 4. Crowd monitor: live tiles appear within ~5 s (empty until users' GPS pings arrive).
 5. `POST /api/location/update` with a Bearer token (e.g. from the browser
    devtools network tab) → the tile row appears in `/api/crowd/heatmap`.
@@ -329,7 +333,7 @@ Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
 | PET checkpoint fails to load | Confirm it is the Awiros `PET_Finetuned.safetensors` state-dict checkpoint (not a partial/sharded download) and that it is readable. The backend loads the tensors directly; it does not accept ONNX files. |
 | Crowd counts look off | Compare with the Awiros reference implementation using the same image, 1024×768 canvas, letterboxing and `PET_THRESHOLD`; a non-matching checkpoint or preprocessing can change counts. |
 | FCM topics never receive pushes | Put `serviceAccountKey.json` in place (`FIREBASE_SERVICE_ACCOUNT_KEY`), restart the backend, and confirm the app logged in *after* the subscription code ran. |
-| Admin endpoints return 403/503 | The `users/{uid}.role` document must say `admin` (run `node seed_admin.js`); 503 means the service account is missing. |
+| Admin endpoints return 403/503 | The `users/{uid}.role` document must say `admin`; 503 means the service account is missing. |
 | Port already in use | `BIND_ADDR=127.0.0.1:8081` in `backend\.env`, and `--dart-define=CROWDSY_API_BASE_URL=http://localhost:8081/api`. |
 | `flutter run` web CORS errors | The backend allows all origins by default (`CorsLayer`) — if you changed it, allow `http://localhost:3000`. |
 | Twilio not sending | `TWILIO_*` empty → logged as *skipped*; invalid credentials → logged as *failed*; SOS creation still succeeds. |
@@ -444,6 +448,3 @@ Honest status of this migration — please read:
 9. **Free-tier dependencies**: Supabase free tier, Open-Meteo (no key),
    FCM free quota. Twilio/OpenWeatherMap are optional paid-if-used; every
    paid integration degrades gracefully when unconfigured.
-10. **Seed credentials**: `seed_admin.js` creates `admin@crowdsy.com` /
-    `admin@1920` for local use — change the password before any shared or
-    public deployment.

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -174,6 +176,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   InputDecoration _inputDecoration({
+    required BuildContext context,
     required String label,
     required IconData icon,
     Widget? suffix,
@@ -181,11 +184,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: TextStyle(color: Colors.grey.shade400),
-      prefixIcon: Icon(icon, color: Colors.grey.shade400),
+      labelStyle: TextStyle(color: context.palette.textSecondary),
+      prefixIcon: Icon(icon, color: context.palette.textSecondary),
       suffixIcon: suffix,
       filled: true,
-      fillColor: enabled ? const Color(0xFF0F1923) : const Color(0xFF151E28),
+      fillColor: enabled ? context.palette.pageBg : context.palette.panelAlt,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide.none,
@@ -237,7 +240,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final padding = isMobile ? 16.0 : 24.0;
 
     if (_isLoadingProfile) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonProfile();
     }
 
     return SingleChildScrollView(
@@ -250,7 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: TextStyle(
               fontSize: isMobile ? 20 : 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
@@ -258,13 +261,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'Manage your account details',
             style: TextStyle(
               fontSize: isMobile ? 12 : 14,
-              color: Colors.grey.shade400,
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 20),
 
           // Account info card
           _buildSection(
+            context: context,
             isMobile: isMobile,
             title: 'Account Information',
             icon: Icons.person_rounded,
@@ -289,8 +293,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Text(
                             _email,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: context.palette.textPrimary,
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
                             ),
@@ -299,7 +303,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text(
                             'Email (cannot be changed)',
                             style: TextStyle(
-                              color: Colors.grey.shade500,
+                              color: context.palette.textSecondary,
                               fontSize: 11,
                             ),
                           ),
@@ -319,7 +323,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       avatar: const Icon(Icons.badge_rounded,
                           size: 16, color: Colors.blueAccent),
                       label: Text(_roleLabel(_role)),
-                      backgroundColor: const Color(0xFF0F1923),
+                      backgroundColor: context.palette.pageBg,
                       side: BorderSide(
                           color: Colors.blueAccent.withValues(alpha: 0.3)),
                     ),
@@ -335,7 +339,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: Colors.orange,
                         ),
                         label: Text(_serviceType),
-                        backgroundColor: const Color(0xFF0F1923),
+                        backgroundColor: context.palette.pageBg,
                         side: BorderSide(
                             color: Colors.orange.withValues(alpha: 0.3)),
                       ),
@@ -349,7 +353,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: _statusColor(_verificationStatus),
                         ),
                         label: Text(_verificationStatus),
-                        backgroundColor: const Color(0xFF0F1923),
+                        backgroundColor: context.palette.pageBg,
                         side: BorderSide(
                           color: _statusColor(_verificationStatus)
                               .withValues(alpha: 0.3),
@@ -364,6 +368,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           // Edit profile card
           _buildSection(
+            context: context,
             isMobile: isMobile,
             title: 'Edit Profile',
             icon: Icons.edit_rounded,
@@ -373,8 +378,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   TextFormField(
                     controller: _nameController,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.palette.textPrimary),
                     decoration: _inputDecoration(
+                      context: context,
                       label: 'Full Name',
                       icon: Icons.person_outline,
                     ),
@@ -388,8 +394,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _cityController,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.palette.textPrimary),
                     decoration: _inputDecoration(
+                      context: context,
                       label: 'City',
                       icon: Icons.location_city_outlined,
                     ),
@@ -433,6 +440,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           // Change password card
           _buildSection(
+            context: context,
             isMobile: isMobile,
             title: 'Change Password',
             icon: Icons.lock_rounded,
@@ -443,8 +451,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   TextFormField(
                     controller: _currentPasswordController,
                     obscureText: _obscureCurrent,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.palette.textPrimary),
                     decoration: _inputDecoration(
+                      context: context,
                       label: 'Current Password',
                       icon: Icons.lock_outline,
                       suffix: IconButton(
@@ -452,7 +461,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _obscureCurrent
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: Colors.grey.shade400,
+                          color: context.palette.textSecondary,
                           size: 20,
                         ),
                         onPressed: () => setState(
@@ -470,8 +479,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   TextFormField(
                     controller: _newPasswordController,
                     obscureText: _obscureNew,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.palette.textPrimary),
                     decoration: _inputDecoration(
+                      context: context,
                       label: 'New Password',
                       icon: Icons.lock_rounded,
                       suffix: IconButton(
@@ -479,7 +489,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _obscureNew
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: Colors.grey.shade400,
+                          color: context.palette.textSecondary,
                           size: 20,
                         ),
                         onPressed: () =>
@@ -500,8 +510,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   TextFormField(
                     controller: _confirmPasswordController,
                     obscureText: _obscureConfirm,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: context.palette.textPrimary),
                     decoration: _inputDecoration(
+                      context: context,
                       label: 'Confirm New Password',
                       icon: Icons.lock_rounded,
                       suffix: IconButton(
@@ -509,7 +520,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _obscureConfirm
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: Colors.grey.shade400,
+                          color: context.palette.textSecondary,
                           size: 20,
                         ),
                         onPressed: () => setState(
@@ -551,19 +562,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Divider(color: Color(0xFF2A3A4A)),
+                  Divider(color: context.palette.border),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Icon(Icons.info_outline,
-                          size: 16, color: Colors.grey.shade500),
+                          size: 16, color: context.palette.textSecondary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Or reset password via email with OTP link',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade500,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ),
@@ -608,6 +619,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildSection({
+    required BuildContext context,
     required bool isMobile,
     required String title,
     required IconData icon,
@@ -618,7 +630,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       constraints: const BoxConstraints(maxWidth: 540),
       padding: EdgeInsets.all(isMobile ? 16.0 : 24.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2632),
+        color: context.palette.panel,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -630,10 +642,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(width: 10),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: context.palette.textPrimary,
                 ),
               ),
             ],

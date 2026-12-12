@@ -1,0 +1,17 @@
+# Build artifacts
+target/
+
+# Local secrets — must never enter the image
+.env
+serviceAccountKey.json
+*.pem
+*.key
+
+# VCS / editor
+.git/
+.gitignore
+.idea/
+.vscode/
+
+# Docs & local-only files
+*.md

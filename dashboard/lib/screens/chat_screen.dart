@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/chat_message.dart';
 import '../providers/auth_provider.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class ChatScreen extends StatefulWidget {
   final String chatId;
@@ -199,19 +201,19 @@ class _ChatScreenState extends State<ChatScreen> {
     final isResponder = _isResponder(auth.user?.uid ?? '');
 
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0F1923),
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: context.palette.pageBg,
+        body: const SkeletonChatBubbles(),
       );
     }
 
     if (_chatData == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0F1923),
+        backgroundColor: context.palette.pageBg,
         appBar: AppBar(title: const Text('Chat')),
-        body: const Center(
-          child:
-              Text('Chat not found', style: TextStyle(color: Colors.white70)),
+        body: Center(
+          child: Text('Chat not found',
+              style: TextStyle(color: context.palette.textSecondary)),
         ),
       );
     }
@@ -226,9 +228,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final otherName = names[otherUid] ?? 'Responder';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
@@ -279,7 +281,7 @@ class _ChatScreenState extends State<ChatScreen> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const SkeletonChatBubbles();
                 }
 
                 final docs = snapshot.data?.docs ?? [];
@@ -288,7 +290,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Text(
                       'No messages yet.\nStart the conversation!',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade500),
+                      style: TextStyle(color: context.palette.textSecondary),
                     ),
                   );
                 }
@@ -318,7 +320,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
           // Input area
           Container(
-            color: const Color(0xFF1A2632),
+            color: context.palette.panel,
             child: SafeArea(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -347,12 +349,12 @@ class _ChatScreenState extends State<ChatScreen> {
           Expanded(
             child: TextField(
               controller: _messageController,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: context.palette.textPrimary, fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Type a message...',
-                hintStyle: TextStyle(color: Colors.grey.shade500),
+                hintStyle: TextStyle(color: context.palette.textSecondary),
                 filled: true,
-                fillColor: const Color(0xFF0F1923),
+                fillColor: context.palette.pageBg,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 border: OutlineInputBorder(
@@ -396,9 +398,10 @@ class _ChatScreenState extends State<ChatScreen> {
               return ActionChip(
                 label: Text(
                   msg,
-                  style: const TextStyle(fontSize: 11, color: Colors.white),
+                  style: TextStyle(
+                      fontSize: 11, color: context.palette.textPrimary),
                 ),
-                backgroundColor: const Color(0xFF0F1923),
+                backgroundColor: context.palette.pageBg,
                 padding: EdgeInsets.zero,
                 side:
                     BorderSide(color: Colors.blueAccent.withValues(alpha: 0.3)),
@@ -429,7 +432,7 @@ class _ChatScreenState extends State<ChatScreen> {
         decoration: BoxDecoration(
           color: isMe
               ? Colors.blueAccent.withValues(alpha: 0.25)
-              : const Color(0xFF1A2632),
+              : context.palette.panel,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(14),
             topRight: const Radius.circular(14),
@@ -439,7 +442,7 @@ class _ChatScreenState extends State<ChatScreen> {
           border: Border.all(
             color: isMe
                 ? Colors.blueAccent.withValues(alpha: 0.3)
-                : const Color(0xFF2A3A4A),
+                : context.palette.border,
           ),
         ),
         child: Column(
@@ -460,13 +463,13 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             Text(
               msg.text,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: context.palette.textPrimary, fontSize: 14),
             ),
             const SizedBox(height: 4),
             Text(
               '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}',
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: context.palette.textSecondary,
                 fontSize: 10,
               ),
             ),
@@ -483,7 +486,7 @@ class _ChatScreenState extends State<ChatScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         constraints: BoxConstraints(maxWidth: maxWidth),
         decoration: BoxDecoration(
-          color: const Color(0xFF1A2632),
+          color: context.palette.panel,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: Colors.green.withValues(alpha: 0.3),
@@ -531,7 +534,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       Text(
                         '${msg.lat!.toStringAsFixed(5)}, ${msg.lon!.toStringAsFixed(5)}',
                         style: TextStyle(
-                          color: Colors.grey.shade400,
+                          color: context.palette.textSecondary,
                           fontSize: 11,
                         ),
                       ),

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
+import '../theme.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -22,7 +24,7 @@ class _SignupScreenState extends State<SignupScreen> {
   String _selectedRole = 'citizen';
   String? _selectedServiceType;
 
-  // Admin accounts are seeded directly via seed_admin.js — not self-registerable.
+  // Admin accounts are created directly in the Firebase console — not self-registerable.
   static const _roles = [
     {'value': 'citizen', 'label': 'Citizen'},
     {'value': 'publicService', 'label': 'Public Service'},
@@ -77,17 +79,18 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   InputDecoration _inputDecoration({
+    required BuildContext context,
     required String label,
     required IconData icon,
     Widget? suffix,
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: TextStyle(color: Colors.grey.shade400),
-      prefixIcon: Icon(icon, color: Colors.grey.shade400),
+      labelStyle: TextStyle(color: context.palette.textSecondary),
+      prefixIcon: Icon(icon, color: context.palette.textSecondary),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFF0F1923),
+      fillColor: context.palette.pageBg,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
@@ -110,7 +113,24 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          Consumer<ThemeProvider>(
+            builder: (context, theme, _) => IconButton(
+              icon: Icon(theme.isDark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded),
+              tooltip: theme.isDark
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme',
+              onPressed: theme.toggle,
+            ),
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -118,7 +138,7 @@ class _SignupScreenState extends State<SignupScreen> {
             constraints: const BoxConstraints(maxWidth: 440),
             child: Card(
               elevation: 12,
-              color: const Color(0xFF1A2632),
+              color: context.palette.panel,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -143,12 +163,12 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Create Account',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: context.palette.textPrimary,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -157,7 +177,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         'Register for Crowdsy',
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.grey.shade400,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 28),
@@ -165,8 +185,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       // Name
                       TextFormField(
                         controller: _nameController,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: _inputDecoration(
+                          context: context,
                           label: 'Full Name',
                           icon: Icons.person_outline,
                         ),
@@ -183,8 +204,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: _inputDecoration(
+                          context: context,
                           label: 'Email',
                           icon: Icons.email_outlined,
                         ),
@@ -205,8 +227,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: _inputDecoration(
+                          context: context,
                           label: 'Password',
                           icon: Icons.lock_outline,
                           suffix: IconButton(
@@ -214,7 +237,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               _obscurePassword
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
-                              color: Colors.grey.shade400,
+                              color: context.palette.textSecondary,
                             ),
                             onPressed: () => setState(
                                 () => _obscurePassword = !_obscurePassword),
@@ -235,8 +258,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       // City
                       TextFormField(
                         controller: _cityController,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: _inputDecoration(
+                          context: context,
                           label: 'City',
                           icon: Icons.location_city_outlined,
                         ),
@@ -252,9 +276,10 @@ class _SignupScreenState extends State<SignupScreen> {
                       // Role dropdown
                       DropdownButtonFormField<String>(
                         initialValue: _selectedRole,
-                        dropdownColor: const Color(0xFF1A2632),
-                        style: const TextStyle(color: Colors.white),
+                        dropdownColor: context.palette.panel,
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: _inputDecoration(
+                          context: context,
                           label: 'Role',
                           icon: Icons.badge_outlined,
                         ),
@@ -281,9 +306,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         const SizedBox(height: 14),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedServiceType,
-                          dropdownColor: const Color(0xFF1A2632),
-                          style: const TextStyle(color: Colors.white),
+                          dropdownColor: context.palette.panel,
+                          style: TextStyle(color: context.palette.textPrimary),
                           decoration: _inputDecoration(
+                            context: context,
                             label: 'Service Type',
                             icon: Icons.local_police_outlined,
                           ),
@@ -361,7 +387,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             'Already have an account? ',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey.shade500,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           GestureDetector(

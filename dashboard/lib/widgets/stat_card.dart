@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
+import 'skeleton.dart';
+
 class StatCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -7,6 +10,7 @@ class StatCard extends StatelessWidget {
   final Color color;
   final String? subtitle;
   final VoidCallback? onTap;
+  final bool isLoading;
 
   const StatCard({
     super.key,
@@ -16,6 +20,7 @@ class StatCard extends StatelessWidget {
     required this.color,
     this.subtitle,
     this.onTap,
+    this.isLoading = false,
   });
 
   @override
@@ -47,7 +52,7 @@ class StatCard extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.6),
+                        color: context.palette.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -56,14 +61,19 @@ class StatCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              if (isLoading)
+                const Shimmer(
+                  child: SkeletonBox(width: 64, height: 22, radius: 6),
+                )
+              else
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: context.palette.textPrimary,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

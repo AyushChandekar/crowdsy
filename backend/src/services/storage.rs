@@ -35,7 +35,10 @@ pub async fn upload_image(
 
     let ext = if content_type.contains("png") { "png" } else { "jpg" };
     let path = format!("reports/{report_id}.{ext}");
-    let url = format!("{base}/storage/v1/object/{}", cfg.supabase_storage_bucket);
+    let url = format!(
+        "{base}/storage/v1/object/{}/{}",
+        cfg.supabase_storage_bucket, path
+    );
 
     let resp = http
         .post(&url)

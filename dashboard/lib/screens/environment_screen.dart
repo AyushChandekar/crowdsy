@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../services/weather_service.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class EnvironmentScreen extends StatefulWidget {
   const EnvironmentScreen({super.key});
@@ -195,27 +197,15 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _data == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF0F1923),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text(
-                'Fetching environment data...',
-                style: TextStyle(color: Colors.white70),
-              ),
-            ],
-          ),
-        ),
+      return Scaffold(
+        backgroundColor: context.palette.pageBg,
+        body: const SkeletonEnvironment(),
       );
     }
 
     if (_error != null && _data == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0F1923),
+        backgroundColor: context.palette.pageBg,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -226,7 +216,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
                 const SizedBox(height: 16),
                 Text(
                   _error!,
-                  style: const TextStyle(color: Colors.white70),
+                  style: TextStyle(color: context.palette.textSecondary),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
@@ -257,10 +247,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
       floatingActionButton: FloatingActionButton(
         onPressed: _loading ? null : _fetchData,
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         child: _loading
             ? const SizedBox(
                 width: 22,
@@ -339,7 +329,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
                 Text(
                   'Environmental Risk',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.6),
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -389,10 +379,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2632),
+        color: context.palette.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: context.palette.border,
         ),
       ),
       child: Column(
@@ -405,7 +395,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
               Text(
                 title,
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.6),
+                  color: context.palette.textSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
@@ -431,8 +421,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
         children: [
           Text(
             '${weather.temperature.toStringAsFixed(1)}\u00B0C',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.palette.textPrimary,
               fontSize: 28,
               fontWeight: FontWeight.bold,
             ),
@@ -441,7 +431,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
           Text(
             weather.description,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+              color: context.palette.textSecondary,
               fontSize: 13,
             ),
           ),
@@ -489,7 +479,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
           Text(
             _aqiLabel(airQuality.aqi),
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+              color: context.palette.textSecondary,
               fontSize: 11,
             ),
           ),
@@ -497,7 +487,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
           Text(
             'PM2.5: ${airQuality.pm25.toStringAsFixed(1)}  PM10: ${airQuality.pm10.toStringAsFixed(1)}',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.4),
+              color: context.palette.textSecondary,
               fontSize: 10,
             ),
           ),
@@ -517,8 +507,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
         children: [
           Text(
             '${weather.rain.toStringAsFixed(1)} mm/h',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.palette.textPrimary,
               fontSize: 28,
               fontWeight: FontWeight.bold,
             ),
@@ -527,7 +517,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
           Text(
             'Wind: ${weather.windSpeed.toStringAsFixed(1)} km/h',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+              color: context.palette.textSecondary,
               fontSize: 13,
             ),
           ),
@@ -597,8 +587,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
         children: [
           Text(
             '${weather.humidity.toStringAsFixed(0)}%',
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: context.palette.textPrimary,
               fontSize: 28,
               fontWeight: FontWeight.bold,
             ),
@@ -609,7 +599,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
             child: LinearProgressIndicator(
               value: weather.humidity / 100,
               minHeight: 5,
-              backgroundColor: Colors.white.withValues(alpha: 0.1),
+              backgroundColor: context.palette.panelAlt,
               valueColor: const AlwaysStoppedAnimation<Color>(Colors.cyanAccent),
             ),
           ),
@@ -632,8 +622,8 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
             children: [
               Text(
                 weather.windSpeed.toStringAsFixed(1),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.palette.textPrimary,
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                 ),
@@ -644,7 +634,7 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
                 child: Text(
                   'km/h',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                   ),
                 ),

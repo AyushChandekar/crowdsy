@@ -29,8 +29,9 @@ fn tile_from_row(row: TileRow) -> CrowdTileDto {
     }
 }
 
-const TILE_COLUMNS: &str = "tile_id, lat, lon, user_count, opencv_count, density_level, \
-                            density_value, updated_at";
+const TILE_COLUMNS: &str =
+    "tile_id, lat, lon, user_count::bigint, opencv_count::bigint, density_level, \
+     density_value, updated_at";
 
 /// POST /api/location/update — receive a GPS ping, update velocity, recompute
 /// the crowd tile, raise surge alerts.
@@ -148,7 +149,7 @@ pub async fn update_location(
             .await?;
 
     let opencv_count: i64 =
-        sqlx::query_scalar("SELECT opencv_count FROM crowd_tiles WHERE tile_id = $1")
+        sqlx::query_scalar("SELECT opencv_count::bigint FROM crowd_tiles WHERE tile_id = $1")
             .bind(&tile_id)
             .fetch_optional(db)
             .await?

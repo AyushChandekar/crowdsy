@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class ChatsListScreen extends StatelessWidget {
   const ChatsListScreen({super.key});
@@ -25,7 +27,7 @@ class ChatsListScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: isMobile ? 20 : 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
@@ -33,7 +35,7 @@ class ChatsListScreen extends StatelessWidget {
             'Your emergency conversations',
             style: TextStyle(
               fontSize: isMobile ? 12 : 14,
-              color: Colors.grey.shade400,
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 16),
@@ -46,7 +48,7 @@ class ChatsListScreen extends StatelessWidget {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const SkeletonChatList(count: 6);
                 }
 
                 if (snapshot.hasError) {
@@ -76,13 +78,13 @@ class ChatsListScreen extends StatelessWidget {
                       children: [
                         Icon(Icons.chat_bubble_outline,
                             size: 64,
-                            color: Colors.white.withValues(alpha: 0.2)),
+                            color: context.palette.textFaint),
                         const SizedBox(height: 16),
                         Text(
                           'No conversations yet',
                           style: TextStyle(
                             fontSize: 16,
-                            color: Colors.white.withValues(alpha: 0.5),
+                            color: context.palette.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -90,7 +92,7 @@ class ChatsListScreen extends StatelessWidget {
                           'Start one from the SOS tab',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade600,
+                            color: context.palette.textSecondary,
                           ),
                         ),
                       ],
@@ -133,7 +135,7 @@ class ChatsListScreen extends StatelessWidget {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1A2632),
+                        color: context.palette.panel,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: ListTile(
@@ -154,8 +156,8 @@ class ChatsListScreen extends StatelessWidget {
                         ),
                         title: Text(
                           otherName,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: context.palette.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -165,7 +167,7 @@ class ChatsListScreen extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.grey.shade400,
+                            color: context.palette.textSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -177,7 +179,7 @@ class ChatsListScreen extends StatelessWidget {
                               Text(
                                 _formatTime(lastTime.toDate()),
                                 style: TextStyle(
-                                  color: Colors.grey.shade500,
+                                  color: context.palette.textSecondary,
                                   fontSize: 11,
                                 ),
                               ),

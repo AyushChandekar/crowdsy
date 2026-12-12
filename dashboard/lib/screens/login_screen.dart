@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
+import '../theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -56,7 +58,24 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          Consumer<ThemeProvider>(
+            builder: (context, theme, _) => IconButton(
+              icon: Icon(theme.isDark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded),
+              tooltip: theme.isDark
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme',
+              onPressed: theme.toggle,
+            ),
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -64,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
             constraints: const BoxConstraints(maxWidth: 420),
             child: Card(
               elevation: 12,
-              color: const Color(0xFF1A2632),
+              color: context.palette.panel,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -90,12 +109,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'Crowdsy',
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: context.palette.textPrimary,
                           letterSpacing: 1.2,
                         ),
                       ),
@@ -105,16 +124,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: InputDecoration(
                           labelText: 'Email',
-                          labelStyle: TextStyle(color: Colors.grey.shade400),
+                          labelStyle: TextStyle(color: context.palette.textSecondary),
                           prefixIcon: Icon(
                             Icons.email_outlined,
-                            color: Colors.grey.shade400,
+                            color: context.palette.textSecondary,
                           ),
                           filled: true,
-                          fillColor: const Color(0xFF0F1923),
+                          fillColor: context.palette.pageBg,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide.none,
@@ -158,20 +177,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
-                        style: const TextStyle(color: Colors.white),
+                        style: TextStyle(color: context.palette.textPrimary),
                         decoration: InputDecoration(
                           labelText: 'Password',
-                          labelStyle: TextStyle(color: Colors.grey.shade400),
+                          labelStyle: TextStyle(color: context.palette.textSecondary),
                           prefixIcon: Icon(
                             Icons.lock_outline,
-                            color: Colors.grey.shade400,
+                            color: context.palette.textSecondary,
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword
                                   ? Icons.visibility_off_outlined
                                   : Icons.visibility_outlined,
-                              color: Colors.grey.shade400,
+                              color: context.palette.textSecondary,
                             ),
                             onPressed: () {
                               setState(
@@ -179,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                           ),
                           filled: true,
-                          fillColor: const Color(0xFF0F1923),
+                          fillColor: context.palette.pageBg,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide.none,
@@ -261,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             "Don't have an account? ",
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey.shade500,
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           GestureDetector(

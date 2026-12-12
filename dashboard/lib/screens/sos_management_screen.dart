@@ -14,6 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/sos_request.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_chip.dart';
 
 class SOSManagementScreen extends StatefulWidget {
@@ -536,7 +538,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
             style: TextStyle(
               fontSize: isMobile ? 20 : 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
@@ -544,7 +546,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
             'Emergency services, verified responders & SOS requests',
             style: TextStyle(
               fontSize: isMobile ? 12 : 14,
-              color: Colors.white.withValues(alpha: 0.6),
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 16),
@@ -593,15 +595,15 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           // Tabs
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF1A2632),
+              color: context.palette.panel,
               borderRadius: BorderRadius.circular(8),
             ),
             child: TabBar(
               controller: _tabController,
               indicatorColor: Colors.blueAccent,
               indicatorWeight: 3,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white.withValues(alpha: 0.5),
+              labelColor: context.palette.textPrimary,
+              unselectedLabelColor: context.palette.textSecondary,
               isScrollable: isMobile,
               tabAlignment: isMobile ? TabAlignment.start : null,
               labelStyle: const TextStyle(
@@ -643,18 +645,18 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Quick SOS buttons
-          const Text(
+          Text(
             'Quick SOS',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'Tap to send SOS with your location and call the nearest responder',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+            style: TextStyle(fontSize: 12, color: context.palette.textSecondary),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -670,12 +672,12 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           const SizedBox(height: 28),
 
           // Indian Emergency Numbers
-          const Text(
+          Text(
             'Emergency Numbers (India)',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
@@ -731,7 +733,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2632),
+        color: context.palette.panel,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -751,8 +753,8 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -760,7 +762,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                 Text(
                   number,
                   style: TextStyle(
-                    color: Colors.grey.shade400,
+                    color: context.palette.textSecondary,
                     fontSize: 13,
                   ),
                 ),
@@ -796,14 +798,14 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const SkeletonResponderList(count: 5);
         }
 
         if (snapshot.hasError) {
           return Center(
             child: Text(
               'Error loading responders',
-              style: TextStyle(color: Colors.grey.shade400),
+              style: TextStyle(color: context.palette.textSecondary),
             ),
           );
         }
@@ -819,13 +821,13 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.shield_outlined,
-                    size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                    size: 64, color: context.palette.textFaint),
                 const SizedBox(height: 16),
                 Text(
                   'No verified responders yet',
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.white.withValues(alpha: 0.5),
+                    color: context.palette.textSecondary,
                   ),
                 ),
               ],
@@ -863,7 +865,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF1A2632),
+                color: context.palette.panel,
                 borderRadius: BorderRadius.circular(10),
                 border: isSelf
                     ? Border.all(
@@ -889,8 +891,8 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                           children: [
                             Text(
                               name,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.palette.textPrimary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -920,7 +922,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                         Text(
                           '$serviceType  |  $city',
                           style: TextStyle(
-                            color: Colors.grey.shade400,
+                            color: context.palette.textSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -928,7 +930,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                           Text(
                             email,
                             style: TextStyle(
-                              color: Colors.grey.shade500,
+                              color: context.palette.textSecondary,
                               fontSize: 11,
                             ),
                           ),
@@ -1008,7 +1010,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
             icon: const Icon(Icons.clear_all, size: 18),
             label: const Text('Clear'),
             style:
-                TextButton.styleFrom(foregroundColor: Colors.grey.shade400),
+                TextButton.styleFrom(foregroundColor: context.palette.textSecondary),
           ),
       ],
     );
@@ -1023,15 +1025,15 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2632),
+        color: context.palette.panel,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF2A3A4A)),
+        border: Border.all(color: context.palette.border),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
-          dropdownColor: const Color(0xFF1A2632),
-          icon: Icon(Icons.arrow_drop_down, color: Colors.grey.shade400),
+          dropdownColor: context.palette.panel,
+          icon: Icon(Icons.arrow_drop_down, color: context.palette.textSecondary),
           items: items
               .map(
                 (item) => DropdownMenuItem<String>(
@@ -1039,7 +1041,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                   child: Text(
                     item == 'ALL' ? 'All $label' : item,
                     style:
-                        const TextStyle(color: Colors.white70, fontSize: 14),
+                        TextStyle(color: context.palette.textSecondary, fontSize: 14),
                   ),
                 ),
               )
@@ -1057,13 +1059,13 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.check_circle_outline,
-                size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                size: 64, color: context.palette.textFaint),
             const SizedBox(height: 16),
             Text(
               'No SOS requests found',
               style: TextStyle(
                 fontSize: 16,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: context.palette.textSecondary,
               ),
             ),
           ],
@@ -1087,7 +1089,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A2632),
+            color: context.palette.panel,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -1176,11 +1178,11 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: Colors.grey.shade500),
+        Icon(icon, size: 14, color: context.palette.textSecondary),
         const SizedBox(width: 4),
         Text(
           text,
-          style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+          style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
         ),
       ],
     );
@@ -1227,18 +1229,18 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.inbox_rounded,
-                size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                size: 64, color: context.palette.textFaint),
             const SizedBox(height: 16),
             Text(
               'You have not raised any SOS requests',
               style: TextStyle(
-                  fontSize: 16, color: Colors.white.withValues(alpha: 0.5)),
+                  fontSize: 16, color: context.palette.textSecondary),
             ),
             const SizedBox(height: 6),
             Text(
               'Use the Emergency tab to send an SOS',
               style:
-                  TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  TextStyle(fontSize: 12, color: context.palette.textSecondary),
             ),
           ],
         ),
@@ -1256,7 +1258,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF1A2632),
+            color: context.palette.panel,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: color.withValues(alpha: 0.25), width: 1),
           ),
@@ -1322,7 +1324,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -1344,15 +1346,15 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                     Expanded(
                       child: Text(
                         'SOS - ${sos.emergencyType}',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: context.palette.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white70),
+                      icon: Icon(Icons.close, color: context.palette.textSecondary),
                       onPressed: () => Navigator.of(ctx).pop(),
                       iconSize: 20,
                     ),

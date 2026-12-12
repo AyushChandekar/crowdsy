@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import '../models/crowd_tile.dart';
 import '../services/api_service.dart';
 import '../services/route_service.dart';
+import '../theme.dart';
 
 class SafeRouteScreen extends StatefulWidget {
   const SafeRouteScreen({super.key});
@@ -240,7 +241,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
 
   Widget _buildMobileLayout(List<CrowdTile> tiles) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
       body: Column(
         children: [
           // Controls panel
@@ -262,7 +263,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
 
   Widget _buildDesktopLayout(List<CrowdTile> tiles) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
       body: Row(
         children: [
           // Left panel
@@ -293,7 +294,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
 
   Widget _buildControlsPanel(List<CrowdTile> tiles, {required bool compact}) {
     return Container(
-      color: const Color(0xFF1A2632),
+      color: context.palette.panel,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +304,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
           Text(
             'ORIGIN',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+              color: context.palette.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 1,
@@ -325,14 +326,15 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                           Icons.my_location_rounded,
                           color: _useMyLocation
                               ? Colors.blueAccent
-                              : Colors.white70,
+                              : context.palette.textSecondary,
                           size: 18,
                         ),
                   label: Text(
                     _useMyLocation ? 'Using GPS' : 'My Location',
                     style: TextStyle(
-                      color:
-                          _useMyLocation ? Colors.blueAccent : Colors.white70,
+                      color: _useMyLocation
+                          ? Colors.blueAccent
+                          : context.palette.textSecondary,
                       fontSize: 13,
                     ),
                   ),
@@ -340,7 +342,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                     side: BorderSide(
                       color: _useMyLocation
                           ? Colors.blueAccent.withValues(alpha: 0.5)
-                          : Colors.white24,
+                          : context.palette.border,
                     ),
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -374,7 +376,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
               Text(
                 'DESTINATION',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: context.palette.textSecondary,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1,
@@ -392,7 +394,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                   size: 16,
                   color: _settingDestinationByTap
                       ? Colors.greenAccent
-                      : Colors.white54,
+                      : context.palette.textFaint,
                 ),
                 label: Text(
                   _settingDestinationByTap ? 'Tap map...' : 'Tap on map',
@@ -400,7 +402,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                     fontSize: 11,
                     color: _settingDestinationByTap
                         ? Colors.greenAccent
-                        : Colors.white54,
+                        : context.palette.textFaint,
                   ),
                 ),
               ),
@@ -429,7 +431,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
           Text(
             'PREFERENCE',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+              color: context.palette.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 1,
@@ -520,21 +522,21 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
     return TextField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      style: const TextStyle(color: Colors.white, fontSize: 13),
+      style: TextStyle(color: context.palette.textPrimary, fontSize: 13),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+        hintStyle: TextStyle(color: context.palette.textFaint),
         filled: true,
-        fillColor: const Color(0xFF0F1923),
+        fillColor: context.palette.pageBg,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          borderSide: BorderSide(color: context.palette.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          borderSide: BorderSide(color: context.palette.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -663,7 +665,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1A2632).withValues(alpha: 0.95),
+                  color: context.palette.panel.withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: Colors.greenAccent.withValues(alpha: 0.4),
@@ -709,7 +711,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2632),
+        color: context.palette.panel,
         border: Border(
           top: BorderSide(color: routeColor.withValues(alpha: 0.3)),
         ),
@@ -747,8 +749,8 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '${distKm.toStringAsFixed(2)} km',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -763,15 +765,15 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
               Text(
                 'Est. walking time',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.5),
+                  color: context.palette.textSecondary,
                   fontSize: 11,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 '${result.estimatedMinutes.toStringAsFixed(0)} min',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: context.palette.textPrimary,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),

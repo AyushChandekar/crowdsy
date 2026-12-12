@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../theme.dart';
 import '../widgets/stat_card.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -44,7 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final padding = isMobile ? 16.0 : 24.0;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1923),
+      backgroundColor: context.palette.pageBg,
       body: SingleChildScrollView(
         padding: EdgeInsets.all(padding),
         child: Column(
@@ -55,7 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               style: TextStyle(
                 fontSize: isMobile ? 20 : 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: context.palette.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -63,7 +64,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Real-time metrics across the Crowdsy platform',
               style: TextStyle(
                 fontSize: isMobile ? 12 : 14,
-                color: Colors.grey.shade400,
+                color: context.palette.textSecondary,
               ),
             ),
             const SizedBox(height: 20),
@@ -144,9 +145,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final count = snapshot.hasData ? snapshot.data!.length : 0;
         return StatCard(
           title: title,
-          value: isLoading ? '...' : count.toString(),
+          value: count.toString(),
           icon: icon,
           color: color,
+          isLoading: isLoading,
         );
       },
     );

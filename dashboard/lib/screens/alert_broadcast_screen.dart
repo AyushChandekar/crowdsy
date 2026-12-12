@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../models/alert_broadcast.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class AlertBroadcastScreen extends StatefulWidget {
   const AlertBroadcastScreen({super.key});
@@ -39,7 +41,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
         LatLng? tempLocation =
             _selectedLocation ?? const LatLng(18.5204, 73.8567); // Pune default
         return Dialog(
-          backgroundColor: const Color(0xFF1A2632),
+          backgroundColor: context.palette.panel,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: Column(
@@ -51,17 +53,18 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                   children: [
                     const Icon(Icons.map_rounded, color: Colors.blueAccent),
                     const SizedBox(width: 12),
-                    const Text(
+                    Text(
                       'Select Location',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.palette.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const Spacer(),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white70),
+                      icon: Icon(Icons.close,
+                          color: context.palette.textSecondary),
                       onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
@@ -111,7 +114,8 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     TextButton(
                       onPressed: () => Navigator.of(ctx).pop(),
                       child: Text('Cancel',
-                          style: TextStyle(color: Colors.grey.shade400)),
+                          style:
+                              TextStyle(color: context.palette.textSecondary)),
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton(
@@ -191,7 +195,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(builder: (ctx, setDialogState) {
         return Dialog(
-          backgroundColor: const Color(0xFF1A2632),
+          backgroundColor: context.palette.panel,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: ConstrainedBox(
@@ -204,16 +208,17 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Edit Alert',
+                    Text('Edit Alert',
                         style: TextStyle(
-                            color: Colors.white,
+                            color: context.palette.textPrimary,
                             fontSize: 20,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: editTitleCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: context.palette.textPrimary),
                       decoration: _inputDecoration(
+                        context: ctx,
                         label: 'Title',
                         hint: 'Alert title',
                         icon: Icons.title_rounded,
@@ -224,9 +229,10 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: editMsgCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: context.palette.textPrimary),
                       maxLines: 2,
                       decoration: _inputDecoration(
+                        context: ctx,
                         label: 'Message',
                         hint: 'Alert message',
                         icon: Icons.message_rounded,
@@ -238,8 +244,9 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: editCityCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: context.palette.textPrimary),
                       decoration: _inputDecoration(
+                        context: ctx,
                         label: 'Target City',
                         hint: 'e.g., Pune',
                         icon: Icons.location_city_rounded,
@@ -257,7 +264,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                             LatLng? tempLocation =
                                 editLocation ?? const LatLng(18.5204, 73.8567);
                             return Dialog(
-                              backgroundColor: const Color(0xFF1A2632),
+                              backgroundColor: context.palette.panel,
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16)),
                               child: Column(
@@ -270,15 +277,17 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                         const Icon(Icons.map_rounded,
                                             color: Colors.blueAccent),
                                         const SizedBox(width: 12),
-                                        const Text('Select Location',
+                                        Text('Select Location',
                                             style: TextStyle(
-                                                color: Colors.white,
+                                                color:
+                                                    context.palette.textPrimary,
                                                 fontSize: 18,
                                                 fontWeight: FontWeight.bold)),
                                         const Spacer(),
                                         IconButton(
-                                            icon: const Icon(Icons.close,
-                                                color: Colors.white70),
+                                            icon: Icon(Icons.close,
+                                                color: context
+                                                    .palette.textSecondary),
                                             onPressed: () =>
                                                 Navigator.of(ctx).pop()),
                                       ],
@@ -326,8 +335,8 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                                 Navigator.of(ctx).pop(),
                                             child: Text('Cancel',
                                                 style: TextStyle(
-                                                    color:
-                                                        Colors.grey.shade400))),
+                                                    color: context.palette
+                                                        .textSecondary))),
                                         const SizedBox(width: 8),
                                         ElevatedButton(
                                             onPressed: () => Navigator.of(ctx)
@@ -349,19 +358,19 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F1923),
+                          color: context.palette.pageBg,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                               color: editLocation != null
                                   ? Colors.blueAccent
-                                  : Colors.white10),
+                                  : context.palette.textFaint),
                         ),
                         child: Row(
                           children: [
                             Icon(Icons.map_rounded,
                                 color: editLocation != null
                                     ? Colors.blueAccent
-                                    : Colors.grey.shade400),
+                                    : context.palette.textSecondary),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
@@ -370,8 +379,8 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                     : 'Select Location on Map',
                                 style: TextStyle(
                                     color: editLocation != null
-                                        ? Colors.white
-                                        : Colors.grey.shade400),
+                                        ? context.palette.textPrimary
+                                        : context.palette.textSecondary),
                               ),
                             ),
                           ],
@@ -385,7 +394,8 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                         TextButton(
                           onPressed: () => Navigator.of(ctx).pop(false),
                           child: Text('Cancel',
-                              style: TextStyle(color: Colors.grey.shade400)),
+                              style: TextStyle(
+                                  color: context.palette.textSecondary)),
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton(
@@ -457,19 +467,19 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title:
-            const Text('Delete Alert', style: TextStyle(color: Colors.white)),
+        title: Text('Delete Alert',
+            style: TextStyle(color: context.palette.textPrimary)),
         content: Text(
           'Are you sure you want to delete the alert "${alert.title}"? This action cannot be undone.',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+          style: TextStyle(color: context.palette.textPrimary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:
-                Text('Cancel', style: TextStyle(color: Colors.grey.shade400)),
+            child: Text('Cancel',
+                style: TextStyle(color: context.palette.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -515,6 +525,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
   }
 
   InputDecoration _inputDecoration({
+    required BuildContext context,
     required String label,
     required String hint,
     required IconData icon,
@@ -523,12 +534,12 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: TextStyle(color: Colors.grey.shade400),
-      hintStyle: TextStyle(color: Colors.grey.shade600),
-      prefixIcon: Icon(icon, color: Colors.grey.shade400),
+      labelStyle: TextStyle(color: context.palette.textSecondary),
+      hintStyle: TextStyle(color: context.palette.textSecondary),
+      prefixIcon: Icon(icon, color: context.palette.textSecondary),
       alignLabelWithHint: alignLabelWithHint,
       filled: true,
-      fillColor: const Color(0xFF0F1923),
+      fillColor: context.palette.pageBg,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide.none,
@@ -567,7 +578,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
             style: TextStyle(
               fontSize: isMobile ? 20 : 24,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
@@ -575,7 +586,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
             'Send alerts to users and view broadcast history',
             style: TextStyle(
               fontSize: isMobile ? 12 : 14,
-              color: Colors.white.withValues(alpha: 0.6),
+              color: context.palette.textSecondary,
             ),
           ),
           const SizedBox(height: 20),
@@ -586,7 +597,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
               width: double.infinity,
               padding: EdgeInsets.all(isMobile ? 16.0 : 24.0),
               decoration: BoxDecoration(
-                color: const Color(0xFF1A2632),
+                color: context.palette.panel,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Form(
@@ -594,19 +605,20 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'New Broadcast',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _titleController,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: context.palette.textPrimary),
                       decoration: _inputDecoration(
+                        context: context,
                         label: 'Title',
                         hint: 'e.g., Severe Weather Warning',
                         icon: Icons.title_rounded,
@@ -621,9 +633,10 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _messageController,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: context.palette.textPrimary),
                       maxLines: 2,
                       decoration: _inputDecoration(
+                        context: context,
                         label: 'Message',
                         hint: 'Alert message...',
                         icon: Icons.message_rounded,
@@ -639,8 +652,9 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _cityController,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: context.palette.textPrimary),
                       decoration: _inputDecoration(
+                        context: context,
                         label: 'Target City',
                         hint: 'e.g., Pune',
                         icon: Icons.location_city_rounded,
@@ -660,12 +674,12 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F1923),
+                          color: context.palette.pageBg,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: _selectedLocation != null
                                 ? Colors.blueAccent
-                                : Colors.white10,
+                                : context.palette.textFaint,
                           ),
                         ),
                         child: Row(
@@ -674,7 +688,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                               Icons.map_rounded,
                               color: _selectedLocation != null
                                   ? Colors.blueAccent
-                                  : Colors.grey.shade400,
+                                  : context.palette.textSecondary,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -684,8 +698,8 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                     : 'Select Location on Map',
                                 style: TextStyle(
                                   color: _selectedLocation != null
-                                      ? Colors.white
-                                      : Colors.grey.shade400,
+                                      ? context.palette.textPrimary
+                                      : context.palette.textSecondary,
                                 ),
                               ),
                             ),
@@ -738,7 +752,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
             style: TextStyle(
               fontSize: isMobile ? 16 : 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: context.palette.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
@@ -752,7 +766,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
             ),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return const SkeletonAlertList(count: 4);
               }
 
               if (snapshot.hasError) {
@@ -775,13 +789,13 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.campaign_rounded,
-                          size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                          size: 64, color: context.palette.textFaint),
                       const SizedBox(height: 16),
                       Text(
                         'No alerts broadcast yet',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.white.withValues(alpha: 0.5),
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
@@ -803,10 +817,10 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                   return Container(
                     padding: EdgeInsets.all(isMobile ? 14.0 : 18.0),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1A2632),
+                      color: context.palette.panel,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.06),
+                        color: context.palette.border,
                       ),
                     ),
                     child: Column(
@@ -836,10 +850,10 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                 children: [
                                   Text(
                                     alert.title,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                      color: context.palette.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -847,8 +861,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                     _formatDateTime(alert.createdAt),
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color:
-                                          Colors.white.withValues(alpha: 0.45),
+                                      color: context.palette.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -883,7 +896,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                           alert.message,
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.white.withValues(alpha: 0.75),
+                            color: context.palette.textPrimary,
                             height: 1.4,
                           ),
                         ),
@@ -896,10 +909,12 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             _infoChip(
+                              context: context,
                               icon: Icons.location_city_rounded,
                               label: alert.targetCity,
                             ),
                             _infoChip(
+                              context: context,
                               icon: Icons.person_rounded,
                               label: alert.createdByName.isNotEmpty
                                   ? alert.createdByName
@@ -960,7 +975,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -976,18 +991,19 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(alert.title,
-                            style: const TextStyle(
-                                color: Colors.white,
+                            style: TextStyle(
+                                color: context.palette.textPrimary,
                                 fontWeight: FontWeight.bold)),
                         Text(alert.targetCity,
                             style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.6),
+                                color: context.palette.textSecondary,
                                 fontSize: 12)),
                       ],
                     ),
                   ),
                   IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white70),
+                      icon: Icon(Icons.close,
+                          color: context.palette.textSecondary),
                       onPressed: () => Navigator.of(ctx).pop()),
                 ],
               ),
@@ -1025,23 +1041,26 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
     );
   }
 
-  Widget _infoChip({required IconData icon, required String label}) {
+  Widget _infoChip(
+      {required IconData icon,
+      required String label,
+      required BuildContext context}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: context.palette.panelAlt,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.5)),
+          Icon(icon, size: 13, color: context.palette.textSecondary),
           const SizedBox(width: 4),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              color: Colors.white.withValues(alpha: 0.6),
+              color: context.palette.textSecondary,
             ),
           ),
         ],

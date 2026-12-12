@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -12,6 +13,8 @@ import 'package:provider/provider.dart';
 import '../models/lost_person_report.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../theme.dart';
+import '../widgets/skeleton.dart';
 
 class LostPersonsScreen extends StatefulWidget {
   const LostPersonsScreen({super.key});
@@ -34,8 +37,59 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
   Uint8List? _pickedImageBytes;
   bool _isSubmittingReport = false;
 
+  // Polling subscriptions created once in initState. We cache the *data* (not
+  // the Stream objects) because pollStream returns a single-subscription
+  // stream: reusing the same instance across TabBarView rebuilds throws
+  // "Bad state: Stream has already been listened to".
+  StreamSubscription<List<LostPersonReport>>? _allReportsSub;
+  StreamSubscription<List<LostPersonReport>>? _verifiedReportsSub;
+  List<LostPersonReport> _allReports = [];
+  List<LostPersonReport> _verifiedReports = [];
+  bool _allReportsLoading = true;
+  bool _verifiedReportsLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _allReportsSub = pollStream(
+      const Duration(seconds: 10),
+      () => _apiService.getLostPersons(),
+    ).listen(
+      (list) {
+        if (!mounted) return;
+        setState(() {
+          _allReports = list;
+          _allReportsLoading = false;
+        });
+      },
+      onError: (e) {
+        debugPrint('All reports error: $e');
+        if (mounted) setState(() => _allReportsLoading = false);
+      },
+    );
+
+    _verifiedReportsSub = pollStream(
+      const Duration(seconds: 10),
+      () => _apiService.getLostPersons(status: 'APPROVED'),
+    ).listen(
+      (list) {
+        if (!mounted) return;
+        setState(() {
+          _verifiedReports = list;
+          _verifiedReportsLoading = false;
+        });
+      },
+      onError: (e) {
+        debugPrint('Verified reports error: $e');
+        if (mounted) setState(() => _verifiedReportsLoading = false);
+      },
+    );
+  }
+
   @override
   void dispose() {
+    _allReportsSub?.cancel();
+    _verifiedReportsSub?.cancel();
     _reportNameCtrl.dispose();
     _reportDescCtrl.dispose();
     _reportCityCtrl.dispose();
@@ -140,7 +194,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return Dialog(
-              backgroundColor: const Color(0xFF1A2632),
+              backgroundColor: context.palette.panel,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
               child: ConstrainedBox(
@@ -153,16 +207,17 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Report Lost Person',
+                        Text('Report Lost Person',
                             style: TextStyle(
-                                color: Colors.white,
+                                color: context.palette.textPrimary,
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold)),
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _reportNameCtrl,
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: context.palette.textPrimary),
                           decoration: _inputDecoration(
+                            context: ctx,
                             label: 'Person Name',
                             hint: 'Full name of the lost person',
                             icon: Icons.person_rounded,
@@ -174,9 +229,10 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _reportDescCtrl,
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: context.palette.textPrimary),
                           maxLines: 3,
                           decoration: _inputDecoration(
+                            context: ctx,
                             label: 'Description',
                             hint: 'Age, clothing, last seen location...',
                             icon: Icons.description_rounded,
@@ -189,8 +245,9 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _reportCityCtrl,
-                          style: const TextStyle(color: Colors.white),
+                          style: TextStyle(color: context.palette.textPrimary),
                           decoration: _inputDecoration(
+                            context: ctx,
                             label: 'City',
                             hint: 'e.g., Pune',
                             icon: Icons.location_city_rounded,
@@ -222,10 +279,10 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                             width: double.infinity,
                             height: 140,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0F1923),
+                              color: context.palette.pageBg,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.1),
+                                color: context.palette.border,
                               ),
                             ),
                             child: _pickedImageBytes != null
@@ -243,14 +300,12 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                                     children: [
                                       Icon(Icons.add_a_photo_rounded,
                                           size: 36,
-                                          color: Colors.white
-                                              .withValues(alpha: 0.3)),
+                                          color: context.palette.textFaint),
                                       const SizedBox(height: 8),
                                       Text(
                                         'Tap to pick image',
                                         style: TextStyle(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.4),
+                                          color: context.palette.textSecondary,
                                           fontSize: 13,
                                         ),
                                       ),
@@ -265,8 +320,8 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                             TextButton(
                               onPressed: () => Navigator.of(ctx).pop(),
                               child: Text('Cancel',
-                                  style:
-                                      TextStyle(color: Colors.grey.shade400)),
+                                  style: TextStyle(
+                                      color: context.palette.textSecondary)),
                             ),
                             const SizedBox(width: 8),
                             ElevatedButton.icon(
@@ -491,18 +546,19 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A2632),
+        backgroundColor: context.palette.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        title: Text(title, style: const TextStyle(color: Colors.white)),
+        title: Text(title,
+            style: TextStyle(color: context.palette.textPrimary)),
         content: Text(
           message,
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.7)),
+          style: TextStyle(color: context.palette.textPrimary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:
-                Text('Cancel', style: TextStyle(color: Colors.grey.shade400)),
+            child: Text('Cancel',
+                style: TextStyle(color: context.palette.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -551,6 +607,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
   }
 
   InputDecoration _inputDecoration({
+    required BuildContext context,
     required String label,
     required String hint,
     required IconData icon,
@@ -559,12 +616,12 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: TextStyle(color: Colors.grey.shade400),
-      hintStyle: TextStyle(color: Colors.grey.shade600),
-      prefixIcon: Icon(icon, color: Colors.grey.shade400),
+      labelStyle: TextStyle(color: context.palette.textSecondary),
+      hintStyle: TextStyle(color: context.palette.textSecondary),
+      prefixIcon: Icon(icon, color: context.palette.textSecondary),
       alignLabelWithHint: alignLabelWithHint,
       filled: true,
-      fillColor: const Color(0xFF0F1923),
+      fillColor: context.palette.pageBg,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide.none,
@@ -615,7 +672,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                 style: TextStyle(
                   fontSize: isMobile ? 20 : 24,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: context.palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -623,20 +680,20 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                 'Review and manage lost person reports',
                 style: TextStyle(
                   fontSize: isMobile ? 12 : 14,
-                  color: Colors.white.withValues(alpha: 0.6),
+                  color: context.palette.textSecondary,
                 ),
               ),
               const SizedBox(height: 20),
               Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1A2632),
+                  color: context.palette.panel,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: TabBar(
                   indicatorColor: Colors.blueAccent,
                   indicatorWeight: 3,
-                  labelColor: Colors.white,
-                  unselectedLabelColor: Colors.white.withValues(alpha: 0.5),
+                  labelColor: context.palette.textPrimary,
+                  unselectedLabelColor: context.palette.textSecondary,
                   labelStyle: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
@@ -673,73 +730,37 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
   // Tabs
   // ---------------------------------------------------------------------------
   Widget _buildAllReportsTab(bool isAdmin) {
-    return StreamBuilder<List<LostPersonReport>>(
-      stream: pollStream(
-          const Duration(seconds: 10), () => _apiService.getLostPersons()),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          debugPrint('All reports error: ${snapshot.error}');
-          return Center(
-            child: Text(
-              'Error loading reports:\n${snapshot.error}',
-              style: const TextStyle(color: Colors.redAccent),
-              textAlign: TextAlign.center,
-            ),
-          );
-        }
-        final reports = (snapshot.data ?? <LostPersonReport>[])
-            .toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        if (reports.isEmpty) {
-          return _buildEmptyState(
-            icon: Icons.list_alt_rounded,
-            message: 'No reports yet',
-          );
-        }
-        return _buildReportsGrid(reports, isAdmin: isAdmin);
-      },
-    );
+    if (_allReportsLoading) {
+      return const SkeletonReportGrid(count: 6);
+    }
+
+    final reports = _allReports.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (reports.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.list_alt_rounded,
+        message: 'No reports yet',
+      );
+    }
+    return _buildReportsGrid(reports, isAdmin: isAdmin);
   }
 
   Widget _buildVerifiedTab(bool isAdmin) {
-    return StreamBuilder<List<LostPersonReport>>(
-      stream: pollStream(
-        const Duration(seconds: 10),
-        () => _apiService.getLostPersons(status: 'APPROVED'),
-      ),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+    if (_verifiedReportsLoading) {
+      return const SkeletonReportGrid(count: 6);
+    }
 
-        if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Error loading reports:\n${snapshot.error}',
-              style: const TextStyle(color: Colors.redAccent),
-              textAlign: TextAlign.center,
-            ),
-          );
-        }
+    final reports = _verifiedReports.toList()
+      ..sort((a, b) => b.reportId.compareTo(a.reportId));
 
-        final reports = (snapshot.data ?? <LostPersonReport>[]).toList();
+    if (reports.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.check_circle_outline,
+        message: 'No verified reports',
+      );
+    }
 
-        if (reports.isEmpty) {
-          return _buildEmptyState(
-            icon: Icons.check_circle_outline,
-            message: 'No verified reports',
-          );
-        }
-
-        reports.sort((a, b) => b.reportId.compareTo(a.reportId));
-
-        return _buildReportsGrid(reports, isAdmin: isAdmin);
-      },
-    );
+    return _buildReportsGrid(reports, isAdmin: isAdmin);
   }
 
   Widget _buildEmptyState({required IconData icon, required String message}) {
@@ -747,13 +768,13 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 64, color: Colors.white.withValues(alpha: 0.2)),
+          Icon(icon, size: 64, color: context.palette.textFaint),
           const SizedBox(height: 16),
           Text(
             message,
             style: TextStyle(
               fontSize: 16,
-              color: Colors.white.withValues(alpha: 0.5),
+              color: context.palette.textSecondary,
             ),
           ),
         ],
@@ -840,7 +861,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
     final canDelete = isAdmin || report.reporterUserId == uid;
 
     return Card(
-      color: const Color(0xFF1A2632),
+      color: context.palette.panel,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -868,10 +889,10 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                       Expanded(
                         child: Text(
                           report.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: context.palette.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -886,7 +907,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                     report.description,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: context.palette.textPrimary,
                       height: 1.3,
                     ),
                     maxLines: 3,
@@ -896,14 +917,14 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                   Row(
                     children: [
                       Icon(Icons.location_city,
-                          size: 12, color: Colors.white.withValues(alpha: 0.5)),
+                          size: 12, color: context.palette.textSecondary),
                       const SizedBox(width: 3),
                       Expanded(
                         child: Text(
                           '${report.city}  |  ${report.lat.toStringAsFixed(3)}, ${report.lon.toStringAsFixed(3)}',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.white.withValues(alpha: 0.5),
+                            color: context.palette.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -917,7 +938,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                       'by ${report.reporterName}',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: context.palette.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1057,12 +1078,12 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
 
   Widget _imagePlaceholder() {
     return Container(
-      color: Colors.white.withValues(alpha: 0.05),
-      child: const Center(
+      color: context.palette.panelAlt,
+      child: Center(
         child: Icon(
           Icons.person_rounded,
           size: 56,
-          color: Colors.white24,
+          color: context.palette.textFaint,
         ),
       ),
     );

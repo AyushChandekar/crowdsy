@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
+import '../theme.dart';
 
 class AppScaffold extends StatelessWidget {
   final Widget child;
@@ -117,6 +119,21 @@ class AppScaffold extends StatelessWidget {
           ],
         ),
         actions: [
+          Consumer<ThemeProvider>(
+            builder: (context, theme, _) {
+              return IconButton(
+                icon: Icon(
+                  theme.isDark
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                ),
+                tooltip: theme.isDark
+                    ? 'Switch to light theme'
+                    : 'Switch to dark theme',
+                onPressed: theme.toggle,
+              );
+            },
+          ),
           Consumer<AuthProvider>(
             builder: (context, auth, _) {
               return Row(
@@ -133,7 +150,7 @@ class AppScaffold extends StatelessWidget {
                             auth.user!.email!,
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.white.withValues(alpha: 0.8),
+                              color: context.palette.textSecondary,
                             ),
                           ),
                           Text(
@@ -198,7 +215,7 @@ class AppScaffold extends StatelessWidget {
               selectedIndex: selectedIndex,
               onDestinationSelected: (index) =>
                   _onDestinationSelected(context, index, destinations),
-              backgroundColor: const Color(0xFF1A2632),
+              backgroundColor: context.palette.panel,
               indicatorColor:
                   Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
               height: 65,
