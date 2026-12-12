@@ -41,7 +41,7 @@ RUN case "$CARGO_FEATURES" in \
 FROM debian:bookworm-slim AS runtime
 
 # CA roots for every outbound HTTPS call (Firebase/Google, Supabase,
-# OpenWeather, Twilio) + curl for the optional model/secret bootstrap.
+# OpenWeather) + curl for the optional model/secret bootstrap.
 # rustls is used, so no OpenSSL package is required.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \

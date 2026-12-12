@@ -5,6 +5,7 @@ pub mod environment;
 pub mod health;
 pub mod location;
 pub mod lost_person;
+pub mod pet;
 pub mod routes_api;
 pub mod sos;
 pub mod user_alerts;
@@ -99,4 +100,18 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/api", protected)
         .layer(cors)
         .layer(body_limit)
+}
+
+/// Router for the dedicated PET replica (`CROWDSY_ROLE=pet`).
+///
+/// Deliberately minimal: a health probe and the estimation endpoint. No auth
+/// middleware, no database and no CORS — this service is called server-to-server
+/// by the API process and optionally guarded by a shared secret.
+pub fn build_pet_router(state: pet::PetServiceState) -> Router {
+    Router::new()
+        .route("/health", get(health::pet_health))
+        .route("/pet/estimate", post(pet::estimate))
+        .with_state(state)
+        // Phone photos are multipart bodies; axum's 2 MB default is too small.
+        .layer(DefaultBodyLimit::max(20 * 1024 * 1024))
 }

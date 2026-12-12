@@ -5,10 +5,11 @@ use axum::extract::{Extension, Multipart, Path, Query, State};
 use axum::Json;
 
 use crate::auth::AuthUser;
+use crate::config::Config;
 use crate::error::{AppError, AppResult};
 use crate::models::{CrowdTileDto, EstimateResponseDto, PredictionDto, TileBoundsQuery};
 use crate::services::geohash::{calculate_density, classify_density_count};
-use crate::services::pet::PetEngine;
+use crate::services::pet::{EstimateOutput, PetEngine};
 use crate::services::prediction::{holt_forecast, round4};
 use crate::state::AppState;
 
@@ -76,11 +77,49 @@ pub async fn predict_density(
 
 /// POST /api/crowd/estimate — native Rust PET crowd counting from an uploaded image.
 /// Response keys (`personCount`, `points`, …) match the old Python service.
+///
+/// Runs inference locally when this process has a loaded PET engine (an
+/// all-in-one deployment); otherwise the image is forwarded to a dedicated PET
+/// replica configured through `PET_SERVICE_URLS`.
 pub async fn estimate_crowd(
     State(state): State<AppState>,
     Extension(_user): Extension<AuthUser>,
-    mut multipart: Multipart,
+    multipart: Multipart,
 ) -> AppResult<Json<EstimateResponseDto>> {
+    let (bytes, content_type) = read_image(multipart).await?;
+
+    if state.pet.as_ref().as_ref().is_some() {
+        // Clone the Arc so the blocking inference runs on the blocking pool.
+        let pet = state.pet.clone();
+        let cfg = state.cfg.clone();
+        let output = tokio::task::spawn_blocking(move || {
+            let engine: &PetEngine = pet
+                .as_ref()
+                .as_ref()
+                .ok_or_else(|| AppError::Unavailable("PET model not loaded".into()))?;
+            engine.estimate(&bytes)
+        })
+        .await
+        .map_err(|error| AppError::Internal(format!("inference task failed: {error}")))??;
+        return Ok(Json(shape_response(output, &cfg)));
+    }
+
+    if let Some(remote) = state.pet_remote.as_ref() {
+        if !remote.is_empty() {
+            return Ok(Json(remote.estimate(&bytes, &content_type).await?));
+        }
+    }
+
+    Err(AppError::Unavailable(
+        "crowd estimation is not configured — this build has no PET engine and \
+         no PET_SERVICE_URLS replicas are reachable. See README §11."
+            .into(),
+    ))
+}
+
+/// Read the uploaded image from a multipart body and confirm it is a JPEG or
+/// PNG. Returns the bytes plus a normalized content type.
+pub(crate) async fn read_image(mut multipart: Multipart) -> AppResult<(Vec<u8>, String)> {
     let mut image_bytes: Option<Vec<u8>> = None;
     let mut content_type: Option<String> = None;
 
@@ -96,50 +135,40 @@ pub async fn estimate_crowd(
         }
     }
 
-    let bytes = image_bytes.ok_or_else(|| {
-        AppError::BadRequest("Image file is required".into())
-    })?;
+    let bytes = image_bytes
+        .ok_or_else(|| AppError::BadRequest("Image file is required".into()))?;
 
-    let ct = content_type.unwrap_or_default();
-    let sniffed = crate::services::storage::sniff_image_type(&bytes);
-    let accepted = matches!(ct.as_str(), "image/jpeg" | "image/png")
-        || matches!(sniffed, Some("image/jpeg") | Some("image/png"));
-    if !accepted {
-        return Err(AppError::BadRequest(
-            "Only JPEG and PNG images are accepted.".into(),
-        ));
-    }
+    // Trust the declared type when it is precise, otherwise fall back to the
+    // magic bytes so a browser sending octet-stream still works.
+    let declared = content_type.unwrap_or_default();
+    let normalized = match declared.as_str() {
+        "image/jpeg" | "image/png" => declared,
+        _ => match crate::services::storage::sniff_image_type(&bytes) {
+            Some(detected) => detected.to_string(),
+            None => {
+                return Err(AppError::BadRequest(
+                    "Only JPEG and PNG images are accepted.".into(),
+                ))
+            }
+        },
+    };
 
-    // Clone the Arc so the blocking inference runs on the blocking pool.
-    let pet = state.pet.clone();
-    let output = tokio::task::spawn_blocking(move || {
-        let engine: &PetEngine = pet
-            .as_ref()
-            .as_ref()
-            .ok_or_else(|| AppError::Unavailable(
-                "PET model not loaded — place PET_Finetuned.safetensors under \
-                 backend/countModel/ or set PET_MODEL_PATH; see README 'Model setup' \
-                 (or build without the native-pet feature to disable this endpoint)"
-                    .into(),
-            ))?;
-        engine.estimate(&bytes)
-    })
-    .await
-    .map_err(|e| AppError::Internal(format!("inference task failed: {e}")))??;
+    Ok((bytes, normalized))
+}
 
+/// Turn raw model output into the client-facing DTO (density is derived here so
+/// PET replicas only need to return counts and points).
+pub(crate) fn shape_response(output: EstimateOutput, cfg: &Config) -> EstimateResponseDto {
     let count = output.count as i64;
-    let density_value = round4(calculate_density(count, 0, state.cfg.tile_area));
-    let density_level = classify_density_count(
-        count,
-        state.cfg.density_count_low,
-        state.cfg.density_count_medium,
-    )
-    .to_string();
-
-    Ok(Json(EstimateResponseDto {
+    EstimateResponseDto {
         person_count: output.count,
-        density_value,
-        density_level,
+        density_value: round4(calculate_density(count, 0, cfg.tile_area)),
+        density_level: classify_density_count(
+            count,
+            cfg.density_count_low,
+            cfg.density_count_medium,
+        )
+        .to_string(),
         points: output.points,
-    }))
+    }
 }

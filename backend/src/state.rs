@@ -11,6 +11,7 @@ use crate::error::{AppError, AppResult};
 use crate::firebase::{FirebaseClient, FirestoreUser};
 use crate::auth::AuthUser;
 use crate::services::pet::PetEngine;
+use crate::services::pet_remote::RemotePetPool;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -22,6 +23,8 @@ pub struct AppState {
     pub http: reqwest::Client,
     /// Native PET engine (`None` when the checkpoint is absent / feature off).
     pub pet: Arc<Option<PetEngine>>,
+    /// Dedicated PET replicas (`None` when `PET_SERVICE_URLS` is unset).
+    pub pet_remote: Option<Arc<RemotePetPool>>,
 }
 
 impl AppState {

@@ -2,7 +2,7 @@
 //!
 //! One service replaces the old Spring Boot API *and* the Python ML
 //! microservice: HTTP APIs, business rules, geospatial processing, scheduled
-//! jobs, FCM/Twilio integrations and native Rust PET inference all live here.
+//! jobs, the FCM integration and native Rust PET inference all live here.
 //!
 //! Run with `cargo run` (see the repository README for local development).
 
@@ -11,8 +11,10 @@ use std::time::Duration;
 
 use tracing_subscriber::EnvFilter;
 
-use crowdsy_backend::config::Config;
+use crowdsy_backend::config::{Config, ServiceRole};
+use crowdsy_backend::routes::pet::PetServiceState;
 use crowdsy_backend::services::pet::PetEngine;
+use crowdsy_backend::services::pet_remote::RemotePetPool;
 use crowdsy_backend::state::AppState;
 use crowdsy_backend::{firebase, jobs, routes, state};
 
@@ -27,11 +29,55 @@ async fn main() -> anyhow::Result<()> {
 
     let cfg = Config::from_env();
     tracing::info!(
-        "starting Crowdsy backend on {} (project: {})",
+        "starting Crowdsy backend on {} (project: {}, role: {:?})",
         cfg.bind_addr,
-        cfg.firebase_project_id
+        cfg.firebase_project_id,
+        cfg.role
     );
 
+    match cfg.role {
+        ServiceRole::Pet => run_pet_replica(cfg).await,
+        ServiceRole::Api => run_api(cfg).await,
+    }
+}
+
+/// Dedicated PET inference replica (`CROWDSY_ROLE=pet`).
+///
+/// Loads only the Candle checkpoint: no database pool, no Firebase client and
+/// no background jobs, so the entire RAM budget goes to the model.
+async fn run_pet_replica(cfg: Config) -> anyhow::Result<()> {
+    let engine = PetEngine::load(
+        &cfg.pet_model_path,
+        cfg.pet_canvas_width,
+        cfg.pet_canvas_height,
+        cfg.pet_threshold,
+    )
+    .map_err(|error| anyhow::anyhow!("PET replica cannot start: {error}"))?;
+
+    tracing::info!(
+        "PET replica ready — checkpoint {} loaded (CPU, canvas {}x{})",
+        cfg.pet_model_path.display(),
+        cfg.pet_canvas_width,
+        cfg.pet_canvas_height
+    );
+
+    let addr = cfg.bind_addr.clone();
+    let shared_secret = cfg.pet_shared_secret.clone();
+    let app = routes::build_pet_router(PetServiceState {
+        engine: Arc::new(engine),
+        cfg: Arc::new(cfg),
+        shared_secret,
+    });
+
+    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    tracing::info!("PET replica listening on http://{addr}");
+    axum::serve(listener, app).await?;
+    Ok(())
+}
+
+/// The public API. Uses a local PET engine when one was compiled in and loaded,
+/// and otherwise dispatches crowd estimation to `PET_SERVICE_URLS` replicas.
+async fn run_api(cfg: Config) -> anyhow::Result<()> {
     // ── Database (Supabase Postgres + PostGIS) ─────────────────────────────
     let db = state::connect_db(&cfg).await?;
 
@@ -64,16 +110,39 @@ async fn main() -> anyhow::Result<()> {
         cfg.pet_canvas_height,
         cfg.pet_threshold,
     ) {
-        Ok(engine) => Some(engine),
+        Ok(engine) => {
+            tracing::info!("local PET engine active — crowd estimation runs in-process");
+            Some(engine)
+        }
         Err(e) => {
-            tracing::warn!(
-                "PET model not available — /api/crowd/estimate will return 503 until \
-                 PET_Finetuned.safetensors is placed at {}: {e}",
-                cfg.pet_model_path.display()
-            );
+            tracing::warn!("no local PET engine available: {e}");
             None
         }
     };
+
+    // ── Remote PET replicas (used when there is no local engine) ───────────
+    let pet_remote = if cfg.pet_service_urls.is_empty() {
+        None
+    } else {
+        tracing::info!(
+            "crowd estimation will be dispatched to {} PET replica(s): {}",
+            cfg.pet_service_urls.len(),
+            cfg.pet_service_urls.join(", ")
+        );
+        Some(Arc::new(RemotePetPool::new(
+            cfg.pet_service_urls.clone(),
+            cfg.pet_shared_secret.clone(),
+            http.clone(),
+        )))
+    };
+
+    if pet.is_none() && pet_remote.is_none() {
+        tracing::warn!(
+            "crowd estimation is not configured — /api/crowd/estimate will return 503. \
+             Build with the native-pet feature, or set PET_SERVICE_URLS to one or more \
+             PET replicas (see README §11)."
+        );
+    }
 
     let state = AppState {
         cfg: Arc::new(cfg),
@@ -81,6 +150,7 @@ async fn main() -> anyhow::Result<()> {
         firebase,
         http,
         pet: Arc::new(pet),
+        pet_remote,
     };
 
     // ── Background prediction job (5-minute cadence) ───────────────────────

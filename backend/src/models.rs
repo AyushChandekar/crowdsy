@@ -152,7 +152,7 @@ pub struct RouteResponseDto {
     pub preference: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EstimateResponseDto {
     pub person_count: usize,

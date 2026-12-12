@@ -1,6 +1,6 @@
-//! SOS emergency requests — creation (Twilio + FCM), listing, status
-//! updates with server-side role/ownership checks (port of the Java
-//! `SOSService` + the Firestore rules that guarded writes).
+//! SOS emergency requests — creation (FCM), listing, status updates with
+//! server-side role/ownership checks (port of the Java `SOSService` + the
+//! Firestore rules that guarded writes).
 
 use axum::extract::{Extension, Path, Query, State};
 use axum::Json;
@@ -11,7 +11,6 @@ use crate::auth::AuthUser;
 use crate::error::{AppError, AppResult};
 use crate::firebase::role_topic;
 use crate::models::{SosCreateDto, SosDto, SosListQuery, SosStatusUpdateDto};
-use crate::services::twilio::TwilioService;
 use crate::state::AppState;
 
 const SOS_COLUMNS: &str = "sos_id, user_id, emergency_type, lat, lon, city, status, \
@@ -58,8 +57,8 @@ fn row_to_dto(row: SosRow) -> SosDto {
     }
 }
 
-/// POST /api/sos/create — create an SOS, alert emergency contacts over
-/// Twilio (when configured) and notify public-service responders via FCM.
+/// POST /api/sos/create — create an SOS and notify public-service
+/// responders via FCM.
 pub async fn create_sos(
     State(state): State<AppState>,
     Extension(user): Extension<AuthUser>,
@@ -83,23 +82,18 @@ pub async fn create_sos(
 
     let db = state.require_db()?;
 
-    // Profile (name + emergency contacts) — Firestore may be unconfigured
-    // during local bring-up, in which case we degrade like the old Java code.
+    // Emergency contacts — Firestore may be unconfigured during local
+    // bring-up, in which case we degrade like the old Java code.
     let profile = state.caller_profile(&user).await.unwrap_or_default();
-    let user_name = profile
-        .name
-        .clone()
-        .unwrap_or_else(|| "Unknown User".to_string());
     let contacts = profile.emergency_contacts.clone();
 
+    // Emergency-contact SMS/WhatsApp alerting is no longer performed by the
+    // backend; public-service responders are notified over FCM below. The
+    // `sms_status`/`whatsapp_status` columns are kept for schema stability.
     let (sms_status, whatsapp_status) = if contacts.is_empty() {
         ("NO_CONTACTS".to_string(), "NO_CONTACTS".to_string())
     } else {
-        let twilio = TwilioService::new(state.http.clone(), &state.cfg);
-        twilio
-            .send_sos_alerts(&dto.emergency_type, dto.lat, dto.lon, &user_name, &contacts)
-            .await;
-        ("SENT".to_string(), "SENT".to_string())
+        ("SKIPPED".to_string(), "SKIPPED".to_string())
     };
 
     let sos_id = uuid::Uuid::new_v4();

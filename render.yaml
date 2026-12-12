@@ -1,15 +1,37 @@
-# Render Blueprint — the zero-cost deployment for the Crowdsy backend.
+# Render Blueprint — Crowdsy on the free tier.
 #
 # Deploy: Render Dashboard → New + → Blueprint → select this repository.
-# Render reads this file, builds backend/Dockerfile and starts the service.
+# Render reads this file, builds backend/Dockerfile and starts the services.
 #
-# This build ships WITHOUT the native PET runtime (CARGO_FEATURES=none) because
-# Render's free instance gives 512 MB RAM and no persistent disk, while the
-# Candle checkpoint alone is 214 MB. In this configuration /api/crowd/estimate
-# answers 503 instead of counting; every other endpoint is unaffected.
-# To re-enable PET, raise `plan` to at least standard (2 GB), set
-# CARGO_FEATURES back to native-pet, and set PET_MODEL_URL (see README §11).
+# ── Topology ────────────────────────────────────────────────────────────────
+#   crowdsy-backend   (CROWDSY_ROLE=api)  — the public API: database, Firebase
+#                                            and the background jobs. It does NOT
+#                                            run the PET model; it forwards every
+#                                            /api/crowd/estimate upload to a
+#                                            replica below (round-robin + failover).
+#
+#   crowdsy-pet-1 ┐   (CROWDSY_ROLE=pet)  — dedicated PET inference replicas.
+#   crowdsy-pet-2 ┘                          Each loads ONLY the Candle checkpoint,
+#                                            so its whole 512 MB is available to the
+#                                            model. No database, no Firebase, no jobs.
+#
+# Both roles are the SAME image; CROWDSY_ROLE selects the behaviour at runtime.
+# CARGO_FEATURES is a build-time switch, read by the Dockerfile's ARG:
+#   api  → none       (no Candle compiled in — small image, light on RAM)
+#   pet  → native-pet (Candle + PET inference compiled in)
+#
+# ── Caveats (README §11) ────────────────────────────────────────────────────
+# * Free web services sleep after ~15 min idle, so the first request after a
+#   pause can take ~30–60 s (the replica reloads its 214 MB checkpoint). The
+#   API's failover tries the other replica before giving up.
+# * The free plan grants ~750 instance-hours per workspace per month. Three free
+#   services that never sleep would exceed it — this design assumes a personal
+#   app where the replicas are idle most of the time.
+# * native PET wants ~1 GB RAM and each instance offers 512 MB, so the replicas
+#   serve one estimation at a time. That is enough for a couple of concurrent
+#   users; sustained bursts should raise the replica `plan` to standard (2 GB).
 services:
+  # ── Public API ────────────────────────────────────────────────────────────
   - type: web
     name: crowdsy-backend
     runtime: docker
@@ -22,13 +44,23 @@ services:
       # Render publishes its port as $PORT; the image entrypoint maps it to
       # BIND_ADDR, so no port variable is needed here.
       #
-      # IMPORTANT: Render has no `dockerBuildArgs` Blueprint field. It DOES
-      # translate a service's environment variables into Docker build args
-      # (see https://render.com/docs/docker#environment-variable-translation),
-      # so this value reaches the Dockerfile's `ARG CARGO_FEATURES` at build
-      # time and selects the Candle-free build that fits the 512 MB free tier.
+      # Render has no `dockerBuildArgs` Blueprint field. It DOES translate a
+      # service's environment variables into Docker build args (see
+      # https://render.com/docs/docker#environment-variable-translation), so this
+      # value reaches the Dockerfile's `ARG CARGO_FEATURES` at build time.
       - key: CARGO_FEATURES
         value: none
+      - key: CROWDSY_ROLE
+        value: api
+      # Where crowd estimation is forwarded. These URLs must match the replica
+      # service names below (Render's default domain is https://<name>.onrender.com).
+      # Update them if you rename a service or attach a custom domain.
+      - key: PET_SERVICE_URLS
+        value: https://crowdsy-pet-1.onrender.com,https://crowdsy-pet-2.onrender.com
+      # Shared secret guarding the replicas. Set the SAME value on all three
+      # services — Render prompts for it on first deploy and keeps it out of git.
+      - key: PET_SHARED_SECRET
+        sync: false
       - key: RUST_LOG
         value: info,sqlx=warn,tower_http=info
       # Non-secret defaults.
@@ -48,11 +80,49 @@ services:
         sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
-      - key: TWILIO_ACCOUNT_SID
+
+  # ── PET replica #1 ────────────────────────────────────────────────────────
+  - type: web
+    name: crowdsy-pet-1
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: CARGO_FEATURES
+        value: native-pet
+      - key: CROWDSY_ROLE
+        value: pet
+      # Public Hugging Face model repo — no token required. The checkpoint is
+      # gitignored, so the entrypoint downloads it to /tmp on every boot and
+      # points PET_MODEL_PATH at it.
+      - key: PET_MODEL_URL
+        value: https://huggingface.co/Aystar19/crowdsy/resolve/main/PET_Finetuned.safetensors
+      # Must equal the value set on crowdsy-backend.
+      - key: PET_SHARED_SECRET
         sync: false
-      - key: TWILIO_AUTH_TOKEN
+      - key: RUST_LOG
+        value: info,tower_http=info
+
+  # ── PET replica #2 ────────────────────────────────────────────────────────
+  - type: web
+    name: crowdsy-pet-2
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: CARGO_FEATURES
+        value: native-pet
+      - key: CROWDSY_ROLE
+        value: pet
+      - key: PET_MODEL_URL
+        value: https://huggingface.co/Aystar19/crowdsy/resolve/main/PET_Finetuned.safetensors
+      - key: PET_SHARED_SECRET
         sync: false
-      - key: TWILIO_PHONE_NUMBER
-        sync: false
-      - key: TWILIO_WHATSAPP_NUMBER
-        sync: false
+      - key: RUST_LOG
+        value: info,tower_http=info

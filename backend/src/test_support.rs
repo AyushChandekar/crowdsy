@@ -37,6 +37,7 @@ pub async fn test_state() -> AppState {
         firebase,
         http,
         pet: Arc::new(None),
+        pet_remote: None,
     }
 }
 

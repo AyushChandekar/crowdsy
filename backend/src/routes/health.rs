@@ -10,3 +10,12 @@ pub async fn health() -> Json<Value> {
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
+
+/// Health check for a dedicated PET replica (`CROWDSY_ROLE=pet`).
+pub async fn pet_health() -> Json<Value> {
+    Json(json!({
+        "status": "UP",
+        "service": "crowdsy-pet",
+        "timestamp": chrono::Utc::now().to_rfc3339()
+    }))
+}

@@ -5,8 +5,8 @@ pub mod movement;
 pub mod pet;
 #[cfg(feature = "native-pet")]
 pub mod pet_native;
+pub mod pet_remote;
 pub mod prediction;
 pub mod routing;
 pub mod storage;
-pub mod twilio;
 pub mod weather;

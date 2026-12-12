@@ -4,8 +4,23 @@
 
 use std::path::PathBuf;
 
+/// Which half of the system this process runs.
+///
+/// The same image serves both roles; `CROWDSY_ROLE` selects the behaviour so a
+/// memory-hungry PET replica can run without also paying for a database pool,
+/// a Firebase client and the background jobs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServiceRole {
+    /// The public API. Uses a local PET engine when one is compiled in and
+    /// loaded, otherwise forwards crowd estimation to `PET_SERVICE_URLS`.
+    Api,
+    /// A dedicated PET inference replica: no database, no Firebase, no jobs.
+    Pet,
+}
+
 #[derive(Debug, Clone)]
 pub struct Config {
+    pub role: ServiceRole,
     pub bind_addr: String,
 
     // Firebase / Supabase
@@ -18,16 +33,16 @@ pub struct Config {
 
     // Integrations
     pub openweather_api_key: Option<String>,
-    pub twilio_account_sid: Option<String>,
-    pub twilio_auth_token: Option<String>,
-    pub twilio_phone_number: Option<String>,
-    pub twilio_whatsapp_number: Option<String>,
 
     // PET model
     pub pet_model_path: PathBuf,
     pub pet_threshold: f32,
     pub pet_canvas_width: u32,
     pub pet_canvas_height: u32,
+    /// Remote PET replicas to forward to when no local engine is available.
+    pub pet_service_urls: Vec<String>,
+    /// Optional shared secret; when set, PET replicas require `X-Pet-Token`.
+    pub pet_shared_secret: Option<String>,
 
     // Crowd density
     pub tile_area: f64,
@@ -64,6 +79,19 @@ fn env_u32(key: &str, default: u32) -> u32 {
     env_opt(key).and_then(|v| v.parse().ok()).unwrap_or(default)
 }
 
+/// Comma-separated list, trimmed, with trailing slashes removed and empties
+/// dropped (`a, b/ ,` -> `["a", "b"]`).
+fn env_list(key: &str) -> Vec<String> {
+    env_opt(key)
+        .map(|raw| {
+            raw.split(',')
+                .map(|item| item.trim().trim_end_matches('/').to_string())
+                .filter(|item| !item.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 impl Config {
     /// Load configuration from the process environment (after attempting to
     /// read a `.env` file from the current directory, then `backend/.env`).
@@ -84,6 +112,10 @@ impl Config {
             .filter(|p| p.exists());
 
         Self {
+            role: match env_str("CROWDSY_ROLE", "api").to_ascii_lowercase().as_str() {
+                "pet" | "pet-only" | "pet_only" => ServiceRole::Pet,
+                _ => ServiceRole::Api,
+            },
             bind_addr: env_str("BIND_ADDR", "0.0.0.0:8080"),
             firebase_project_id: env_str("FIREBASE_PROJECT_ID", "crowdsy-ee77b"),
             firebase_service_account_path: service_account_path,
@@ -92,10 +124,6 @@ impl Config {
             supabase_service_role_key: env_opt("SUPABASE_SERVICE_ROLE_KEY"),
             supabase_storage_bucket: env_str("SUPABASE_STORAGE_BUCKET", "lost-person-images"),
             openweather_api_key: env_opt("OPENWEATHER_API_KEY"),
-            twilio_account_sid: env_opt("TWILIO_ACCOUNT_SID"),
-            twilio_auth_token: env_opt("TWILIO_AUTH_TOKEN"),
-            twilio_phone_number: env_opt("TWILIO_PHONE_NUMBER"),
-            twilio_whatsapp_number: env_opt("TWILIO_WHATSAPP_NUMBER"),
             pet_model_path: PathBuf::from(env_str(
                 "PET_MODEL_PATH",
                 "countModel/PET_Finetuned.safetensors",
@@ -105,6 +133,8 @@ impl Config {
                 .unwrap_or(0.25),
             pet_canvas_width: env_u32("PET_CANVAS_WIDTH", 1024),
             pet_canvas_height: env_u32("PET_CANVAS_HEIGHT", 768),
+            pet_service_urls: env_list("PET_SERVICE_URLS"),
+            pet_shared_secret: env_opt("PET_SHARED_SECRET"),
             tile_area: env_f64("TILE_AREA", 10_000.0),
             density_count_low: env_i64("DENSITY_COUNT_LOW", 30),
             density_count_medium: env_i64("DENSITY_COUNT_MEDIUM", 70),

@@ -1,19 +1,19 @@
-# Crowdsy — Unified Crowdsy Platform
+# Crowdsy — Unified Crowd-Safety Platform
 
 Crowdsy is a crowd-management system: live crowd density on a 100 m grid,
 SOS emergency requests, lost-person reports, alert broadcasts, weather/AQI,
 safe routing, and PET-based crowd counting from a photo.
 
-This repository now runs on **one Rust backend** (`backend/`) plus the
-existing **Flutter app** (`dashboard/`). The old Spring Boot API (`api/`),
-the Python ML microservice, and the Firebase Cloud Functions business logic
-have been removed — no Java, no Python, no Node functions at runtime.
+The repository runs on **one Rust backend** (`backend/`) plus the
+**Flutter app** (`dashboard/`). The old Spring Boot API, the Python ML
+microservice and the Firebase Cloud Functions business logic have been
+removed — there is no Java, Python or Node code at runtime.
 
 ```
 ┌──────────────────────────┐        ┌──────────────────────────────────────┐
-│  Flutter app (dashboard) │  HTTP  │  Rust backend (backend/)  :8080     │
+│  Flutter app (dashboard) │  HTTP  │  Rust backend (backend/)  :8080      │
 │  Web / Android / iOS     │───────▶│  axum · PostGIS · Candle (native PET)│
-│  Firebase Auth (login)   │ Bearer │  FCM v1 · Twilio · OpenWeatherMap   │
+│  Firebase Auth (login)   │ Bearer │  FCM v1 · OpenWeatherMap             │
 └───────────┬──────────────┘ ID token└──────────┬───────────────────────────┘
             │                                    │
             ▼                                    ▼
@@ -26,9 +26,6 @@ have been removed — no Java, no Python, no Node functions at runtime.
    └─ FCM (push only — topics
        subscribed at login)
 ```
-
-Design docs: [`docs/MIGRATION_PLAN.md`](docs/MIGRATION_PLAN.md) records the
-full feature-by-feature migration audit.
 
 ---
 
@@ -44,7 +41,7 @@ full feature-by-feature migration audit.
 8. [Architecture details](#8-architecture-details)
 9. [Troubleshooting](#9-troubleshooting)
 10. [GitHub workflow](#10-github-workflow)
-11. [Future deployment on Render (guide only — not deployed)](#11-future-deployment-on-render-guide-only--not-deployed)
+11. [Deployment: Hugging Face + Render free tier](#11-deployment-hugging-face--render-free-tier)
 12. [Known limitations & blockers](#12-known-limitations--blockers)
 
 ---
@@ -53,14 +50,13 @@ full feature-by-feature migration audit.
 
 | Path | What it is |
 |---|---|
-| `backend/` | **The Rust backend** (axum + sqlx + native Candle PET inference). Single service for APIs, business rules, jobs and inference. |
+| `backend/` | **The Rust backend** (axum + sqlx + native Candle PET inference). One service for the HTTP API, business rules, background jobs and inference. |
 | `backend/migrations/` | SQL migrations (PostGIS schema) — applied automatically at startup. |
-| `backend/countModel/` | Put `PET_Finetuned.safetensors` here (git-ignored; loaded directly by Rust). |
-| `dashboard/` | The Flutter app (Web + Android + iOS) — UI unchanged; API integration now targets the Rust backend. |
-| `tools/pet_export/` | Original Python PET reference code, retained for comparison; not used by the Rust build or runtime. |
-| `firebase/` | Firestore rules + Firebase Hosting config (identity data only). |
-| `scripts/` | Windows PowerShell setup/run scripts. |
-| `docs/MIGRATION_PLAN.md` | Migration audit and design record. |
+| `backend/countModel/` | Holds `PET_Finetuned.safetensors` (git-ignored; loaded directly by Rust). |
+| `dashboard/` | The Flutter app (Web + Android + iOS) — UI unchanged; API integration targets the Rust backend. |
+| `firebase/` | Firestore security rules. |
+| `firebase.json` / `.firebaserc` | Firebase Hosting + rules deploy configuration (kept at the repository root). |
+| `render.yaml` | Render Blueprint for the free-tier deployment — see §11. |
 
 ---
 
@@ -80,16 +76,15 @@ full feature-by-feature migration audit.
 ## 3. Setup
 
 ```powershell
-# from the repository root
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+# 1. Backend environment file
+cd backend
+copy .env.example .env        # then edit it — see §3.1
+cargo fetch                   # warm the crate cache
+
+# 2. Flutter dependencies
+cd ..\dashboard
+flutter pub get
 ```
-
-Re-running is always safe. The script:
-
-* checks cargo / flutter / git,
-* creates `backend\.env` from `backend\.env.example` (if missing),
-* runs `cargo fetch` and `flutter pub get`,
-* prints the checklist below.
 
 ### 3.1 Fill in `backend\.env`
 
@@ -100,7 +95,6 @@ Re-running is always safe. The script:
 | `SUPABASE_SERVICE_ROLE_KEY` | report image uploads | Supabase → Settings → API → service_role key |
 | `FIREBASE_SERVICE_ACCOUNT_KEY` | role checks, FCM push | Firebase → Project settings → Service accounts → generate JSON; save as `backend\serviceAccountKey.json` (git-ignored) and keep the default path, or set an absolute path |
 | `OPENWEATHER_API_KEY` | *(optional)* Java-parity weather | openweathermap.org — without it the backend uses free key-less Open-Meteo |
-| `TWILIO_*` | *(optional)* SOS SMS/WhatsApp | twilio.com — without them SOS records are still created, contact alerts are skipped |
 
 Supabase free tier is enough. Create the schema by simply starting the
 backend once — `sqlx` runs `backend/migrations/0001_init.sql` automatically
@@ -121,8 +115,9 @@ For each user:
    plus `verificationStatus` (`APPROVED` so they can act on SOS).
 
 The Flutter app's Firebase config lives in
-`dashboard/lib/config/firebase_options.dart` (web key is set; **Android/iOS
-keys are placeholders** — see [limitations](#12-known-limitations--blockers)).
+`dashboard/lib/config/firebase_options.dart` (web **and** Android keys are
+configured; only the iOS entry is a placeholder — see
+[limitations](#12-known-limitations--blockers)).
 
 ### 3.3 Install the PET checkpoint
 
@@ -136,39 +131,22 @@ needed. Until the file exists, everything else still runs — only
 
 ## 4. Run
 
-### One command (backend + Flutter Web)
+### Backend + Flutter Web (two terminals)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
-```
-
-This opens **two windows** (backend `cargo run`, Flutter `flutter run
--d web-server`), waits for health, then opens
-**http://localhost:3000**. Close the windows to stop.
-
-### Separate commands
-
-```powershell
-# Backend only — http://localhost:8080  (health: /health)
-powershell -ExecutionPolicy Bypass -File scripts\start-backend.ps1
-
-# Flutter Web only — http://localhost:3000
-powershell -ExecutionPolicy Bypass -File scripts\start-flutter-web.ps1
-
-# Mobile (Android emulator/device): sets adb reverse, then flutter run
-powershell -ExecutionPolicy Bypass -File scripts\start-mobile.ps1
-```
-
-Equivalent plain commands, if you prefer not to use the scripts:
-
-```powershell
-# backend
+# Terminal 1 — backend on http://localhost:8080  (health: /health)
 cd backend ; cargo run                 # or: cargo run --release
 
-# flutter web
+# Terminal 2 — Flutter Web on http://localhost:3000
 cd dashboard ; flutter run -d web-server --web-port=3000
+```
 
-# mobile — the app calls http://localhost:8080, so expose that port:
+Then open **http://localhost:3000**.
+
+### Mobile (Android emulator/device)
+
+```powershell
+# The app calls http://localhost:8080, so expose that port to the device:
 adb reverse tcp:8080 tcp:8080
 cd dashboard ; flutter run
 ```
@@ -215,7 +193,7 @@ flutter test                   # API base URL + polling helper tests
 
 ### End-to-end smoke test
 
-1. `scripts\start-all.ps1`
+1. Start the backend and Flutter Web (§4).
 2. `curl http://localhost:8080/health` → `{"status":"UP",…}`
 3. Log in on http://localhost:3000 with an account created in the Firebase console (§3.2).
 4. Crowd monitor: live tiles appear within ~5 s (empty until users' GPS pings arrive).
@@ -240,7 +218,7 @@ All `/api/**` routes require `Authorization: Bearer <Firebase ID token>`;
 | `GET /api/crowd/predict/{tileId}` | congestion forecast (Holt linear, 5-min job) |
 | `POST /api/crowd/estimate` | multipart `file` → native Rust PET crowd count + points |
 | `GET /api/routes/safe?originLat,…&preference=nearest\|safest` | legacy server-side route (the app routes via OSRM itself) |
-| `POST /api/sos/create` · `GET /api/sos?city,status` · `PUT /api/sos/{id}/status` · `GET /api/sos/stats` | SOS lifecycle (Twilio + FCM side effects) |
+| `POST /api/sos/create` · `GET /api/sos?city,status` · `PUT /api/sos/{id}/status` · `GET /api/sos/stats` | SOS lifecycle (FCM side effects) |
 | `POST /api/lost-person/create` · `GET /api/lost-person/list` · `GET /api/lost-person/{id}` | lost-person reports (image → Supabase Storage) |
 | `GET /api/lost-persons?status,city` · `GET /api/lost-persons/pending` · `PUT …/approve\|reject` · `DELETE /api/lost-persons/{id}` | management + approval flow (city-wide FCM broadcast) |
 | `GET/POST /api/alerts` · `PUT/DELETE /api/alerts/{id}` | broadcast history + admin/owner CRUD + FCM |
@@ -285,7 +263,7 @@ quadtree split map, sparse/dense query decoders, and point-coordinate heads.
 The fixed letterbox canvas defaults to 1024×768. Both dimensions must be
 positive multiples of 256. `PET_THRESHOLD` (default `0.25`) is applied in
 Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
-`backend/` working directory used by `scripts/start-backend.ps1`.
+`backend/` working directory.
 
 ---
 
@@ -305,8 +283,10 @@ Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
 * **Prediction** — background job every `PREDICTION_INTERVAL_MINUTES` (5)
   runs Holt linear trend (α=0.5, β=0.3) over the last 24 density points per
   active tile; also available on demand at `/api/crowd/predict/{tileId}`.
-* **SOS** — creation sends Twilio SMS/WhatsApp to the profile's emergency
-  contacts (if configured) and pushes FCM to `role_publicService`.
+* **SOS** — creation stores the request and pushes FCM to
+  `role_publicService` so responders are notified; the reporter tracks it
+  under “My requests”. Contact alerting over SMS/WhatsApp is not performed by
+  the backend.
 * **Notifications** — the app subscribes to `all_users`, `city_<City>`,
   `role_<role>` at login (and unsubscribes at logout); the backend publishes
   to those topics plus direct `fcmToken` messages for reporter notices.
@@ -329,14 +309,13 @@ Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
 | App: *Backend unreachable at http://localhost:8080* | Backend not running; or on mobile run `adb reverse tcp:8080 tcp:8080`; or build with `--dart-define=CROWDSY_API_BASE_URL=…`. |
 | 401 on every API call | Token expired → re-login. Clock skew on the machine can also invalidate JWTs (check system time). |
 | 503 on data endpoints | `SUPABASE_DB_URL` missing/typo — see the startup log warning. |
-| 503 on `/api/crowd/estimate` | Check that `backend/countModel/PET_Finetuned.safetensors` exists and `PET_MODEL_PATH` points to it; also ensure the backend was not built with `--no-default-features`. |
+| 503 on `/api/crowd/estimate` | Either (a) an all-in-one build with no engine: ensure `backend/countModel/PET_Finetuned.safetensors` exists and `PET_MODEL_PATH` points to it, and that the build did *not* use `--no-default-features`; or (b) the role-split deploy: confirm `PET_SERVICE_URLS` lists reachable replicas and every replica is `CROWDSY_ROLE=pet` with the checkpoint loaded. The API logs each replica it tries and why it failed over. |
 | PET checkpoint fails to load | Confirm it is the Awiros `PET_Finetuned.safetensors` state-dict checkpoint (not a partial/sharded download) and that it is readable. The backend loads the tensors directly; it does not accept ONNX files. |
 | Crowd counts look off | Compare with the Awiros reference implementation using the same image, 1024×768 canvas, letterboxing and `PET_THRESHOLD`; a non-matching checkpoint or preprocessing can change counts. |
 | FCM topics never receive pushes | Put `serviceAccountKey.json` in place (`FIREBASE_SERVICE_ACCOUNT_KEY`), restart the backend, and confirm the app logged in *after* the subscription code ran. |
 | Admin endpoints return 403/503 | The `users/{uid}.role` document must say `admin`; 503 means the service account is missing. |
 | Port already in use | `BIND_ADDR=127.0.0.1:8081` in `backend\.env`, and `--dart-define=CROWDSY_API_BASE_URL=http://localhost:8081/api`. |
 | `flutter run` web CORS errors | The backend allows all origins by default (`CorsLayer`) — if you changed it, allow `http://localhost:3000`. |
-| Twilio not sending | `TWILIO_*` empty → logged as *skipped*; invalid credentials → logged as *failed*; SOS creation still succeeds. |
 
 ---
 
@@ -344,7 +323,7 @@ Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
 
 ```powershell
 # branch → work → commit
-git checkout -m main          # create a feature branch from main
+git checkout -b feature/my-change main
 git add -A
 git commit -m "describe the change"
 
@@ -366,22 +345,39 @@ Rules of the road:
 
 ---
 
-## 11. Deployment: Hugging Face + Render free tier (guide only — not deployed)
+## 11. Deployment: Hugging Face + Render free tier
 
-> This section is documentation only. Nothing here was deployed; local
-> development runs entirely on your machine.
+> The Blueprint in `render.yaml` encodes this topology already; the steps below
+> explain each service and the secrets it needs.
 
-The zero-cost split: **model weights on Hugging Face**, **API on Render's free
-instance**, **Flutter Web as a static site**.
+The zero-cost split: **model weights on Hugging Face**, a **public API on
+Render's free instance**, **two dedicated PET replicas** (also Render free), and
+**Flutter Web as a static site**.
 
-**Why this build has no PET counting.** Render's free instance gives 512 MB RAM
-and no persistent disk, and the Candle checkpoint alone is 214 MB. So the free
-image is built with `--build-arg CARGO_FEATURES=none`
-(`cargo build --release --no-default-features`) — a ~10 MB binary that peaks far
-below the RAM cap. `/api/crowd/estimate` answers **503**; every other endpoint
-works normally. Hugging Face cannot host the Rust service itself: since
-September 2026 Gradio and Docker Spaces require a paid plan, and only Static
-Spaces stay free.
+**Why the model lives in separate services.** Render's free instance gives
+512 MB RAM and no persistent disk, and the Candle checkpoint alone is 214 MB —
+close to half the budget. Rather than run the model inside the public API (where
+a database pool, a Firebase client and the background jobs compete for the same
+512 MB), the API ships **without** Candle: it is built with
+`--build-arg CARGO_FEATURES=none` (`cargo build --release --no-default-features`),
+a ~10 MB binary that peaks far below the RAM cap, and it **forwards** every
+`/api/crowd/estimate` upload to a replica. Each replica is the *same image* built
+with `CARGO_FEATURES=native-pet`, runs with `CROWDSY_ROLE=pet`, and therefore
+spends its entire 512 MB on the model. Hugging Face cannot host the Rust service
+itself: since September 2026 Gradio and Docker Spaces require a paid plan, and
+only Static Spaces stay free.
+
+**One image, two roles.** `CROWDSY_ROLE` selects behaviour at runtime:
+
+| Role | Database / Firebase / jobs | PET model | Exposes |
+| --- | --- | --- | --- |
+| `api` (default) | yes | only if compiled in *and* loaded — otherwise forwards | the full `/api/**` surface |
+| `pet` | no | always (the checkpoint is required to boot) | `POST /pet/estimate`, `GET /health` |
+
+The API dispatches to the replicas in **round-robin order with failover**: a
+sleeping, cold or OOM-ing replica is skipped and the next one is tried, so one
+user's request never fails just because a replica is unavailable. `PET_SHARED_SECRET`
+optionally guards the replicas with an `X-Pet-Token` header.
 
 ### 11.1 Put the checkpoint on Hugging Face (free)
 
@@ -406,18 +402,47 @@ PET_MODEL_URL=https://huggingface.co/<your-username>/crowdsy-pet/resolve/main/PE
 
 ### 11.2 Backend on Render free
 
-`render.yaml` at the repository root encodes this already. In the Render
+`render.yaml` at the repository root declares the whole topology. In the Render
 dashboard: **New +** → **Blueprint** → select the repository. Render builds
-`backend/Dockerfile`, then prompts for every variable marked `sync: false`.
+`backend/Dockerfile` **three times** — once per service — then prompts for every
+variable marked `sync: false`:
 
-Note on the free build: Render's Blueprint has no `dockerBuildArgs` field.
-Instead it translates a service's **environment variables into Docker build
-args**, so `render.yaml` simply declares `CARGO_FEATURES=none` under `envVars`;
-that value reaches the Dockerfile's `ARG CARGO_FEATURES` and selects the
-Candle-free build. (Manual/local builds instead pass
-`--build-arg CARGO_FEATURES=none`.)
+| Service | Role | Cargo build | Purpose |
+| --- | --- | --- | --- |
+| `crowdsy-backend` | `api` | `CARGO_FEATURES=none` | the public API; forwards crowd estimation |
+| `crowdsy-pet-1` | `pet` | `CARGO_FEATURES=native-pet` | PET inference replica #1 |
+| `crowdsy-pet-2` | `pet` | `CARGO_FEATURES=native-pet` | PET inference replica #2 |
 
-Environment (dashboard → Environment, never in git):
+Note on the build: Render's Blueprint has no `dockerBuildArgs` field. Instead it
+translates a service's **environment variables into Docker build args**, so
+`render.yaml` declares `CARGO_FEATURES` under each service's `envVars`; that value
+reaches the Dockerfile's `ARG CARGO_FEATURES` and selects which build to compile.
+(Manual/local builds instead pass `--build-arg CARGO_FEATURES=native-pet`.)
+
+The 214 MB checkpoint is **not** baked into the image (it is gitignored). Each
+replica sets `PET_MODEL_URL` to the public Hugging Face model repo, so its
+entrypoint downloads the weights to `/tmp` on each boot before starting the
+server. The API service does **not** set `PET_MODEL_URL` — it never loads a model.
+
+**Wiring the API to the replicas.** The API needs to know where the replicas
+live, so `render.yaml` sets:
+
+```
+CROWDSY_ROLE=api
+PET_SERVICE_URLS=https://crowdsy-pet-1.onrender.com,https://crowdsy-pet-2.onrender.com
+```
+
+Render's default domain is `https://<service-name>.onrender.com`, so these URLs
+match the replica names in the Blueprint. If you rename a replica or attach a
+custom domain, update `PET_SERVICE_URLS` and redeploy the API (this is an env-var
+change — no image rebuild).
+
+`PET_SHARED_SECRET` is optional but recommended: set the **same** value on the
+API and on both replicas. When set, the replicas reject any request without a
+matching `X-Pet-Token` header, so random internet traffic cannot consume your
+inference budget.
+
+Environment for the **API** service (dashboard → Environment, never in git):
 
 | Variable | Notes |
 | --- | --- |
@@ -425,7 +450,13 @@ Environment (dashboard → Environment, never in git):
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Storage uploads for lost-person images. |
 | `FIREBASE_SERVICE_ACCOUNT_KEY` | Set it to the **path** `/etc/secrets/serviceAccountKey.json` — see the Secret File note below. Do **not** paste the raw JSON into an env var. |
 | `FIREBASE_PROJECT_ID` | `crowdsy-v1` |
-| `OPENWEATHER_API_KEY`, `TWILIO_*` | Optional. |
+| `OPENWEATHER_API_KEY` | Optional. |
+| `PET_SERVICE_URLS`, `PET_SHARED_SECRET` | Point at the replicas (see above). |
+
+The **replicas** need only `CARGO_FEATURES=native-pet`, `CROWDSY_ROLE=pet`,
+`PET_MODEL_URL` and `PET_SHARED_SECRET` — no database or Firebase credentials at
+all. Keeping those secrets off the replicas also limits blast radius: a replica
+has nothing to leak but the model.
 
 `BIND_ADDR` needs no configuration: Render publishes the port as `$PORT` and the
 image entrypoint maps it to `BIND_ADDR` at startup.
@@ -473,12 +504,28 @@ Firebase Auth).
 ### 11.4 Free-tier caveats and the upgrade path
 
 * Render free instances sleep after 15 minutes idle; the first request
-  cold-starts them. The 5-minute prediction job pauses while asleep and resumes
-  on wake.
-* No crowd counting on this tier (`/api/crowd/estimate` → 503).
-* To re-enable PET at no cost, run the full image on an always-on host with
-  ≥1 GB RAM — Oracle Cloud Always Free (2 Arm cores / 12 GB) or Northflank's
-  sandbox — using `--build-arg CARGO_FEATURES=native-pet` plus `PET_MODEL_URL`.
+  cold-starts them. This applies to the replicas too, so the first crowd
+  estimation after a quiet spell can take ~30–60 s while a replica reloads its
+  214 MB checkpoint. The API's failover masks this when only one replica is cold
+  — but both being cold means the request waits for whichever wakes first. The
+  5-minute prediction job (API only) pauses while asleep and resumes on wake.
+* The free plan grants roughly **750 instance-hours per workspace per month**.
+  Three free services that ran around the clock would blow past that; this
+  topology assumes a personal app where the two replicas are idle most of the
+  time and get suspended (not billed) when they sleep.
+* Each replica has 512 MB, which is below the ~1 GB native PET wants. Inference
+  is serialized behind a mutex, so a replica handles one estimation at a time —
+  fine for one or two concurrent users. Under a sustained burst expect slow
+  responses and possible OOM restarts; raise the replicas' `plan` to standard
+  (2 GB) if so. Adding a third replica spreads the load further without raising
+  the per-request ceiling.
+* The 214 MB checkpoint downloads from `PET_MODEL_URL` on every boot, so a
+  replica cold start is noticeably slower than a warm one.
+* To drop the free-tier limits entirely, run the all-in-one image (both roles in
+  one process, `CARGO_FEATURES=native-pet`) on an always-on host with ≥1 GB RAM —
+  Oracle Cloud Always Free (2 Arm cores / 12 GB) or Northflank's sandbox — using
+  `--build-arg CARGO_FEATURES=native-pet` plus `PET_MODEL_URL`. In that mode the
+  API finds a local engine at startup and never calls the replicas.
 * **Never** commit service-account keys or Supabase service-role keys — they
   belong in the host's environment variables only.
 
@@ -486,46 +533,39 @@ Firebase Auth).
 
 ## 12. Known limitations & blockers
 
-Honest status of this migration — please read:
+Honest status of this project — please read:
 
-1. **Not yet compiled in this environment.** Cargo/Rust, Flutter and Dart are
-   not installed in this sandbox, so the source changes could not be compiled
-   or tested here. The Cargo lockfile was not regenerated; run `cargo fetch`
-   (or `cargo check`) to resolve Candle and refresh it, then run `cargo test`
-   in `backend/`, followed by `flutter analyze` and `flutter test` in
-   `dashboard/` on the Windows machine.
-2. **Native PET inference needs the actual weights for end-to-end validation.**
+1. **Native PET inference needs the actual weights for end-to-end validation.**
    The Awiros SafeTensors checkpoint is not stored in Git; add it at
    `backend/countModel/PET_Finetuned.safetensors` and run the ignored native
    inference test described in §5. The Rust port loads the tensors directly
    and needs no Python/ONNX conversion.
-3. **Count fidelity is not yet benchmarked against Awiros' reference.** The
+2. **Count fidelity is not yet benchmarked against Awiros' reference.** The
    native Rust implementation uses the configurable letterboxed canvas
    (default 1024×768) and `PET_THRESHOLD`; compare counts on representative
    images before using it for operational decisions. This is a CPU implementation
    and model latency/memory use should also be measured on the deployment host.
-4. **No automatic data migration.** Historical Firestore documents
+3. **No automatic data migration.** Historical Firestore documents
    (`sos_requests`, `lost_person_reports`, `alerts`, `crowd_tiles`, …) are
    *not* copied into Supabase — the app now reads/writes only the new
    stores, so old records are invisible (and Firestore writes are denied by
    the new rules). If you need history, export it once with a small script
    and `INSERT` it; the schemas are in `backend/migrations/0001_init.sql`.
-5. **Realtime became polling.** Firestore `snapshots()` streams were
+4. **Realtime became polling.** Firestore `snapshots()` streams were
    replaced by HTTP polls (5–10 s) via `pollStream`. Slightly higher
    latency and load than true push; no WebSockets in this version.
-6. **Android/iOS Firebase keys are placeholders** in
-   `dashboard/lib/config/firebase_options.dart`
-   (`YOUR_ANDROID_API_KEY` / `YOUR_IOS_API_KEY`) — they were already
-   placeholders before this migration. Mobile builds need real keys from
-   the Firebase console (web is configured). Login on mobile will not work
-   until those are filled in.
-7. **PSU read filtering is client-side.** The old Firestore rules hid
+5. **iOS is not buildable from Windows.** The iOS Firebase entry in
+   `dashboard/lib/config/firebase_options.dart` is still a placeholder
+   (`YOUR_IOS_*`) and the `ios/` platform folder is absent. Web and Android are
+   fully configured (real Firebase keys, `google-services.json` present); an iOS
+   build needs a Mac (or cloud CI) plus real iOS keys from the Firebase console.
+6. **PSU read filtering is client-side.** The old Firestore rules hid
    non-matching SOS types from PSU accounts; the backend list endpoint
    returns all SOS records to any authenticated caller (same as the old
    Java API) and the UI filters. Write paths are enforced server-side.
-8. **`/api/routes/safe` is compatibility-only** — the Flutter app computes
+7. **`/api/routes/safe` is compatibility-only** — the Flutter app computes
    routes itself (OSRM + local tile avoidance). The endpoint preserves the
    old Java behaviour but is not used by the UI.
-9. **Free-tier dependencies**: Supabase free tier, Open-Meteo (no key),
-   FCM free quota. Twilio/OpenWeatherMap are optional paid-if-used; every
-   paid integration degrades gracefully when unconfigured.
+8. **Free-tier dependencies**: Supabase free tier, Open-Meteo (no key),
+   FCM free quota. OpenWeatherMap is optional; every external integration
+   degrades gracefully when unconfigured.
