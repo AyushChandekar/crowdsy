@@ -1,11 +1,11 @@
-# Multi-stage build for the Crowdsy Rust backend (axum + sqlx + Candle PET).
+# Multi-stage build for the CrowdNavia Rust backend (axum + sqlx + Candle PET).
 # Self-contained image so it can run on Render (or any Docker host: Fly.io,
 # Cloud Run, a VPS).
 #
-# Build:  docker build -t crowdsy-backend ./backend
+# Build:  docker build -t crowdnavia-backend ./backend
 # Free tier (no Candle — fits 512 MB RAM and needs no persistent disk):
-#         docker build --build-arg CARGO_FEATURES=none -t crowdsy-backend ./backend
-# Run:    docker run --rm -p 8080:8080 --env-file backend/.env crowdsy-backend
+#         docker build --build-arg CARGO_FEATURES=none -t crowdnavia-backend ./backend
+# Run:    docker run --rm -p 8080:8080 --env-file backend/.env crowdnavia-backend
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 1 — build
@@ -49,7 +49,7 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY --from=builder /build/target/release/crowdsy-backend /app/crowdsy-backend
+COPY --from=builder /build/target/release/crowdnavia-backend /app/crowdnavia-backend
 
 # PET checkpoint. The 214 MB .safetensors file is gitignored, so when the host
 # builds from Git this folder only carries .gitkeep — the entrypoint then pulls
@@ -84,7 +84,7 @@ RUN { \
         echo '  curl -fSL "$PET_MODEL_URL" -o /tmp/PET_Finetuned.safetensors'; \
         echo '  export PET_MODEL_PATH=/tmp/PET_Finetuned.safetensors'; \
         echo 'fi'; \
-        echo 'exec /app/crowdsy-backend'; \
+        echo 'exec /app/crowdnavia-backend'; \
     } > /app/docker-entrypoint.sh \
     && chmod +x /app/docker-entrypoint.sh
 

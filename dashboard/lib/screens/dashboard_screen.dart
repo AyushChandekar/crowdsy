@@ -61,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Real-time metrics across the Crowdsy platform',
+              'Real-time metrics across the CrowdNavia platform',
               style: TextStyle(
                 fontSize: isMobile ? 12 : 14,
                 color: context.palette.textSecondary,
@@ -110,7 +110,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         stream: _usersStream,
         title: short ? 'Users' : 'Total Users',
         icon: Icons.people,
-        color: Colors.blue,
+        color: AppColors.accentTeal,
       ),
       _statCard(
         stream: _lostStream,

@@ -97,7 +97,7 @@ class _SignupScreenState extends State<SignupScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.blueAccent, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -153,13 +153,13 @@ class _SignupScreenState extends State<SignupScreen> {
                         width: 64,
                         height: 64,
                         decoration: BoxDecoration(
-                          color: Colors.blueAccent.withValues(alpha: 0.15),
+                          color: AppColors.accent.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.person_add_rounded,
                           size: 32,
-                          color: Colors.blueAccent,
+                          color: AppColors.accent,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -174,7 +174,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Register for Crowdsy',
+                        'Register for CrowdNavia',
                         style: TextStyle(
                           fontSize: 14,
                           color: context.palette.textSecondary,
@@ -350,10 +350,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _handleSignup,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blueAccent,
-                            foregroundColor: Colors.white,
+                            backgroundColor: AppColors.accent,
+                            foregroundColor: AppColors.onAccent,
                             disabledBackgroundColor:
-                                Colors.blueAccent.withValues(alpha: 0.5),
+                                AppColors.accent.withValues(alpha: 0.5),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -396,7 +396,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               'Sign In',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Colors.blueAccent,
+                                color: AppColors.accentTeal,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

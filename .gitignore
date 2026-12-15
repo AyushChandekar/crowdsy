@@ -101,3 +101,9 @@ local.properties
 *.log
 .cache/
 report.txt
+
+# ======================
+# Source branding assets (root only — designs get copied into the apps)
+# ======================
+/assets/
+.trae-html-share-packages/

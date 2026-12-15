@@ -90,7 +90,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: TabBar(
-                indicatorColor: Colors.blueAccent,
+                indicatorColor: AppColors.accentTeal,
                 indicatorWeight: 3,
                 labelColor: context.palette.textPrimary,
                 unselectedLabelColor: context.palette.textSecondary,
@@ -205,9 +205,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       children: [
                         CircleAvatar(
                           backgroundColor:
-                              Colors.blueAccent.withValues(alpha: 0.15),
+                              AppColors.accentTeal.withValues(alpha: 0.15),
                           child: const Icon(Icons.person_rounded,
-                              color: Colors.blueAccent),
+                              color: AppColors.accentTeal),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -443,13 +443,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: Colors.blueAccent.withValues(alpha: 0.15),
+                          color: AppColors.accentTeal.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           user['serviceType'] ?? 'N/A',
                           style: const TextStyle(
-                            color: Colors.blueAccent,
+                            color: AppColors.accentTeal,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),

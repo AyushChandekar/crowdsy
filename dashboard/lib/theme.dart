@@ -1,20 +1,44 @@
 import 'package:flutter/material.dart';
 
-const Color _primaryBlue = Color(0xFF1565C0);
-const Color _secondaryBlue = Color(0xFF42A5F5);
+// Brand — Deep Petrol & Chartreuse
+const Color _primary = Color(0xFFB5B96D); // Chartreuse highlight
+const Color _onPrimary = Color(0xFF19292A); // Deep petrol text on chartreuse
+const Color _secondary = Color(0xFF668883); // Muted teal
 const Color _errorRed = Color(0xFFEF5350);
 
+// Shared brand surfaces
+const Color _deepPetrol = Color(0xFF19292A); // Deep petrol base
+const Color _petrolRaised = Color(0xFF233738); // Sidebar / header / cards
+const Color _petrolLighter = Color(0xFF304748); // Nested rows
+const Color _offWhite = Color(0xFFE9EDE2); // Off-white text
+const Color _parchment = Color(0xFFE9EDE2); // Soft parchment base
+
 // Dark surfaces
-const Color _scaffoldDark = Color(0xFF0A1929);
-const Color _surfaceDark = Color(0xFF0D2137);
-const Color _cardDark = Color(0xFF112A45);
-const Color _dividerDark = Color(0xFF1E3A5F);
+const Color _scaffoldDark = _deepPetrol;
+const Color _surfaceDark = _petrolRaised;
+const Color _cardDark = _petrolRaised;
+const Color _dividerDark = Color(0xFF3A5254);
 
 // Light surfaces
-const Color _scaffoldLight = Color(0xFFF4F6F9);
+const Color _scaffoldLight = _parchment;
 const Color _surfaceLight = Color(0xFFFFFFFF);
 const Color _cardLight = Color(0xFFFFFFFF);
-const Color _dividerLight = Color(0xFFD9E1E8);
+const Color _dividerLight = Color(0xFFD5DBCD);
+
+/// Brand colours that screens reference directly when they need an accent
+/// outside of the theme-managed widgets. Kept in sync with the palettes above.
+class AppColors {
+  const AppColors._();
+
+  /// Chartreuse highlight — primary accent for brand marks and CTAs.
+  static const Color accent = _primary;
+
+  /// Muted teal — secondary accent for icons, links and info highlights.
+  static const Color accentTeal = _secondary;
+
+  /// Deep petrol — foreground used on top of the chartreuse accent.
+  static const Color onAccent = _onPrimary;
+}
 
 /// Semantic colours that screens use for their own backgrounds, panels, borders
 /// and text. Provided as a [ThemeExtension] so a single widget tree can switch
@@ -23,7 +47,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Full-page background behind cards/panels.
   final Color pageBg;
 
-  /// Raised panel/card background (the `0xFF1A2632` surface).
+  /// Raised panel/card background.
   final Color panel;
 
   /// A slightly offset panel used for nested rows, table headers, etc.
@@ -52,23 +76,23 @@ class AppPalette extends ThemeExtension<AppPalette> {
   });
 
   static const AppPalette dark = AppPalette(
-    pageBg: Color(0xFF0F1923),
-    panel: Color(0xFF1A2632),
-    panelAlt: Color(0xFF223344),
-    border: Color(0xFF2A3A4A),
-    textPrimary: Colors.white,
-    textSecondary: Color(0xFFB0BEC5),
-    textFaint: Color(0xFF7A8A99),
+    pageBg: _deepPetrol,
+    panel: _petrolRaised,
+    panelAlt: _petrolLighter,
+    border: _dividerDark,
+    textPrimary: _offWhite,
+    textSecondary: Color(0xFFA7B9B3),
+    textFaint: Color(0xFF6E8880),
   );
 
   static const AppPalette light = AppPalette(
-    pageBg: Color(0xFFF4F6F9),
+    pageBg: _parchment,
     panel: Color(0xFFFFFFFF),
-    panelAlt: Color(0xFFEEF2F6),
-    border: Color(0xFFD9E1E8),
-    textPrimary: Color(0xFF0F2233),
-    textSecondary: Color(0xFF5A6B7B),
-    textFaint: Color(0xFF9AA7B4),
+    panelAlt: Color(0xFFF1F4EA),
+    border: _dividerLight,
+    textPrimary: _deepPetrol,
+    textSecondary: Color(0xFF4A5D5A),
+    textFaint: Color(0xFF8B9990),
   );
 
   @override
@@ -118,13 +142,13 @@ AppPalette paletteFor(Brightness brightness) =>
     brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
 
 ThemeData buildDarkTheme() {
-  final ColorScheme colorScheme = ColorScheme.dark(
-    primary: _primaryBlue,
-    onPrimary: Colors.white,
-    secondary: _secondaryBlue,
-    onSecondary: Colors.white,
+  const ColorScheme colorScheme = ColorScheme.dark(
+    primary: _primary,
+    onPrimary: _onPrimary,
+    secondary: _secondary,
+    onSecondary: _offWhite,
     surface: _surfaceDark,
-    onSurface: Colors.white,
+    onSurface: _offWhite,
     error: _errorRed,
     onError: Colors.white,
   );
@@ -138,11 +162,11 @@ ThemeData buildDarkTheme() {
     extensions: const <ThemeExtension<dynamic>>[AppPalette.dark],
     appBarTheme: const AppBarTheme(
       backgroundColor: _surfaceDark,
-      foregroundColor: Colors.white,
+      foregroundColor: _offWhite,
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        color: Colors.white,
+        color: _offWhite,
         fontSize: 20,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.5,
@@ -160,19 +184,19 @@ ThemeData buildDarkTheme() {
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: _surfaceDark,
-      selectedIconTheme: const IconThemeData(color: _primaryBlue, size: 24),
+      selectedIconTheme: const IconThemeData(color: _primary, size: 24),
       unselectedIconTheme:
-          IconThemeData(color: Colors.white.withValues(alpha: 0.6), size: 24),
+          IconThemeData(color: _offWhite.withValues(alpha: 0.6), size: 24),
       selectedLabelTextStyle: const TextStyle(
-        color: _primaryBlue,
+        color: _primary,
         fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
       unselectedLabelTextStyle: TextStyle(
-        color: Colors.white.withValues(alpha: 0.6),
+        color: _offWhite.withValues(alpha: 0.6),
         fontSize: 12,
       ),
-      indicatorColor: _primaryBlue.withValues(alpha: 0.15),
+      indicatorColor: _primary.withValues(alpha: 0.15),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -187,15 +211,15 @@ ThemeData buildDarkTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: _primaryBlue, width: 2),
+        borderSide: const BorderSide(color: _primary, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4)),
+      hintStyle: TextStyle(color: _offWhite.withValues(alpha: 0.4)),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: _primaryBlue,
-        foregroundColor: Colors.white,
+        backgroundColor: _primary,
+        foregroundColor: _onPrimary,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -203,7 +227,7 @@ ThemeData buildDarkTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: _primaryBlue,
+        foregroundColor: _primary,
       ),
     ),
     chipTheme: ChipThemeData(
@@ -218,55 +242,55 @@ ThemeData buildDarkTheme() {
       space: 1,
     ),
     dataTableTheme: DataTableThemeData(
-      headingRowColor: WidgetStateProperty.all(_surfaceDark),
+      headingRowColor: WidgetStateProperty.all(_petrolLighter),
       dataRowColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.hovered)) {
-          return _primaryBlue.withValues(alpha: 0.08);
+          return _primary.withValues(alpha: 0.08);
         }
         return Colors.transparent;
       }),
-      headingTextStyle: const TextStyle(
-        color: Colors.white70,
+      headingTextStyle: TextStyle(
+        color: _offWhite.withValues(alpha: 0.7),
         fontWeight: FontWeight.w600,
         fontSize: 13,
       ),
-      dataTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+      dataTextStyle: const TextStyle(color: _offWhite, fontSize: 14),
       dividerThickness: 0.5,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: _surfaceDark,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titleTextStyle: const TextStyle(
-        color: Colors.white,
+        color: _offWhite,
         fontSize: 20,
         fontWeight: FontWeight.w600,
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: _cardDark,
-      contentTextStyle: const TextStyle(color: Colors.white),
+      backgroundColor: _petrolLighter,
+      contentTextStyle: const TextStyle(color: _offWhite),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       behavior: SnackBarBehavior.floating,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: _cardDark,
+        color: _petrolLighter,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: _dividerDark),
       ),
-      textStyle: const TextStyle(color: Colors.white, fontSize: 12),
+      textStyle: const TextStyle(color: _offWhite, fontSize: 12),
     ),
   );
 }
 
 ThemeData buildLightTheme() {
   const ColorScheme colorScheme = ColorScheme.light(
-    primary: _primaryBlue,
-    onPrimary: Colors.white,
-    secondary: _secondaryBlue,
+    primary: _primary,
+    onPrimary: _onPrimary,
+    secondary: _secondary,
     onSecondary: Colors.white,
     surface: _surfaceLight,
-    onSurface: Color(0xFF0F2233),
+    onSurface: _deepPetrol,
     error: _errorRed,
     onError: Colors.white,
   );
@@ -280,11 +304,11 @@ ThemeData buildLightTheme() {
     extensions: const <ThemeExtension<dynamic>>[AppPalette.light],
     appBarTheme: const AppBarTheme(
       backgroundColor: _surfaceLight,
-      foregroundColor: Color(0xFF0F2233),
+      foregroundColor: _deepPetrol,
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        color: Color(0xFF0F2233),
+        color: _deepPetrol,
         fontSize: 20,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.5,
@@ -302,23 +326,23 @@ ThemeData buildLightTheme() {
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: _surfaceLight,
-      selectedIconTheme: const IconThemeData(color: _primaryBlue, size: 24),
+      selectedIconTheme: const IconThemeData(color: _primary, size: 24),
       unselectedIconTheme:
-          const IconThemeData(color: Color(0xFF5A6B7B), size: 24),
+          const IconThemeData(color: Color(0xFF4A5D5A), size: 24),
       selectedLabelTextStyle: const TextStyle(
-        color: _primaryBlue,
+        color: _deepPetrol,
         fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
       unselectedLabelTextStyle: const TextStyle(
-        color: Color(0xFF5A6B7B),
+        color: Color(0xFF4A5D5A),
         fontSize: 12,
       ),
-      indicatorColor: _primaryBlue.withValues(alpha: 0.12),
+      indicatorColor: _primary.withValues(alpha: 0.28),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: _scaffoldLight,
+      fillColor: _surfaceLight,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
         borderSide: const BorderSide(color: _dividerLight),
@@ -329,15 +353,15 @@ ThemeData buildLightTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: _primaryBlue, width: 2),
+        borderSide: const BorderSide(color: _primary, width: 2),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      hintStyle: const TextStyle(color: Color(0xFF9AA7B4)),
+      hintStyle: const TextStyle(color: Color(0xFF8B9990)),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: _primaryBlue,
-        foregroundColor: Colors.white,
+        backgroundColor: _primary,
+        foregroundColor: _onPrimary,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -345,7 +369,7 @@ ThemeData buildLightTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: _primaryBlue,
+        foregroundColor: _deepPetrol,
       ),
     ),
     chipTheme: ChipThemeData(
@@ -360,42 +384,42 @@ ThemeData buildLightTheme() {
       space: 1,
     ),
     dataTableTheme: DataTableThemeData(
-      headingRowColor: WidgetStateProperty.all(const Color(0xFFEEF2F6)),
+      headingRowColor: WidgetStateProperty.all(const Color(0xFFF1F4EA)),
       dataRowColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.hovered)) {
-          return _primaryBlue.withValues(alpha: 0.06);
+          return _primary.withValues(alpha: 0.12);
         }
         return Colors.transparent;
       }),
       headingTextStyle: const TextStyle(
-        color: Color(0xFF5A6B7B),
+        color: Color(0xFF4A5D5A),
         fontWeight: FontWeight.w600,
         fontSize: 13,
       ),
-      dataTextStyle: const TextStyle(color: Color(0xFF0F2233), fontSize: 14),
+      dataTextStyle: const TextStyle(color: _deepPetrol, fontSize: 14),
       dividerThickness: 0.5,
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: _surfaceLight,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       titleTextStyle: const TextStyle(
-        color: Color(0xFF0F2233),
+        color: _deepPetrol,
         fontSize: 20,
         fontWeight: FontWeight.w600,
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: const Color(0xFF243447),
-      contentTextStyle: const TextStyle(color: Colors.white),
+      backgroundColor: const Color(0xFF19292A),
+      contentTextStyle: const TextStyle(color: _offWhite),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       behavior: SnackBarBehavior.floating,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: const Color(0xFF243447),
+        color: const Color(0xFF19292A),
         borderRadius: BorderRadius.circular(6),
       ),
-      textStyle: const TextStyle(color: Colors.white, fontSize: 12),
+      textStyle: const TextStyle(color: _offWhite, fontSize: 12),
     ),
   );
 }

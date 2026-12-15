@@ -96,24 +96,20 @@ class AppScaffold extends StatelessWidget {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                Icons.security_rounded,
-                color: Theme.of(context).colorScheme.primary,
-                size: isMobile ? 18 : 22,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                Theme.of(context).brightness == Brightness.dark
+                    ? 'assets/images/logo_dark.png'
+                    : 'assets/images/logo_light.png',
+                width: isMobile ? 26 : 32,
+                height: isMobile ? 26 : 32,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(width: 10),
             Text(
-              'Crowdsy',
+              'CrowdNavia',
               style: TextStyle(fontSize: isMobile ? 18 : 22),
             ),
           ],

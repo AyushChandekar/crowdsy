@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // =============================================================================
-// Crowdsy Firestore rules — POST-MIGRATION
+// CrowdNavia Firestore rules — POST-MIGRATION
 //
 // After the Rust-backend migration, Firestore is used ONLY for identity and
 // personal/social data:

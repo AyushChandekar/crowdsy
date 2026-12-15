@@ -257,10 +257,10 @@ class _EnvironmentScreenState extends State<EnvironmentScreen> {
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.blueAccent,
+                  color: AppColors.accentTeal,
                 ),
               )
-            : const Icon(Icons.refresh_rounded, color: Colors.blueAccent),
+            : const Icon(Icons.refresh_rounded, color: AppColors.accentTeal),
       ),
       body: RefreshIndicator(
         onRefresh: _fetchData,

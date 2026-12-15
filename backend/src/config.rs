@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 /// Which half of the system this process runs.
 ///
-/// The same image serves both roles; `CROWDSY_ROLE` selects the behaviour so a
+/// The same image serves both roles; `CROWDNAVIA_ROLE` selects the behaviour so a
 /// memory-hungry PET replica can run without also paying for a database pool,
 /// a Firebase client and the background jobs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,7 +112,7 @@ impl Config {
             .filter(|p| p.exists());
 
         Self {
-            role: match env_str("CROWDSY_ROLE", "api").to_ascii_lowercase().as_str() {
+            role: match env_str("CROWDNAVIA_ROLE", "api").to_ascii_lowercase().as_str() {
                 "pet" | "pet-only" | "pet_only" => ServiceRole::Pet,
                 _ => ServiceRole::Api,
             },

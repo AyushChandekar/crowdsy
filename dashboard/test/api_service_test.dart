@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('defaults to the local unified Rust backend on port 8080', () {
-    // No CROWDSY_API_BASE_URL defined in tests → localhost default.
+    // No CROWDNAVIA_API_BASE_URL defined in tests → localhost default.
     // Mobile devices reach the same host via `adb reverse tcp:8080 tcp:8080`
     // (see the repository README).
     expect(ApiService.defaultBaseUrl, 'http://localhost:8080/api');

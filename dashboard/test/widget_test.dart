@@ -6,12 +6,12 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: Text('Crowdsy Admin'),
+          body: Text('CrowdNavia Admin'),
         ),
       ),
     );
 
-    expect(find.text('Crowdsy Admin'), findsOneWidget);
+    expect(find.text('CrowdNavia Admin'), findsOneWidget);
     expect(find.byType(MaterialApp), findsOneWidget);
   });
 }

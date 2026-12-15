@@ -1,11 +1,11 @@
 [package]
-name = "crowdsy-backend"
+name = "crowdnavia-backend"
 version = "1.0.0"
 edition = "2021"
-description = "Crowdsy unified Rust backend — APIs, business logic, geospatial processing, native PET inference"
-authors = ["Crowdsy"]
+description = "CrowdNavia unified Rust backend — APIs, business logic, geospatial processing, native PET inference"
+authors = ["CrowdNavia"]
 publish = false
-default-run = "crowdsy-backend"
+default-run = "crowdnavia-backend"
 
 [dependencies]
 axum = { version = "0.7", features = ["multipart"] }
@@ -42,5 +42,5 @@ tower = { version = "0.4", features = ["util"] }
 http-body-util = "0.1"
 
 [[bin]]
-name = "crowdsy-backend"
+name = "crowdnavia-backend"
 path = "src/main.rs"

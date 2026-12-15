@@ -239,11 +239,11 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: Colors.blueAccent.withValues(alpha: 0.2),
+              backgroundColor: AppColors.accentTeal.withValues(alpha: 0.2),
               child: Text(
                 otherName.isNotEmpty ? otherName[0].toUpperCase() : '?',
                 style: const TextStyle(
-                  color: Colors.blueAccent,
+                  color: AppColors.accentTeal,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
@@ -367,10 +367,10 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           const SizedBox(width: 8),
           CircleAvatar(
-            backgroundColor: Colors.blueAccent,
+            backgroundColor: AppColors.accent,
             radius: 22,
             child: IconButton(
-              icon: const Icon(Icons.send, color: Colors.white, size: 20),
+              icon: const Icon(Icons.send, color: AppColors.onAccent, size: 20),
               onPressed: () => _sendMessage(_messageController.text),
             ),
           ),
@@ -404,7 +404,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 backgroundColor: context.palette.pageBg,
                 padding: EdgeInsets.zero,
                 side:
-                    BorderSide(color: Colors.blueAccent.withValues(alpha: 0.3)),
+                    BorderSide(color: AppColors.accentTeal.withValues(alpha: 0.3)),
                 onPressed: () => _sendMessage(msg, type: 'predefined'),
               );
             },
@@ -431,7 +431,7 @@ class _ChatScreenState extends State<ChatScreen> {
         constraints: BoxConstraints(maxWidth: maxWidth),
         decoration: BoxDecoration(
           color: isMe
-              ? Colors.blueAccent.withValues(alpha: 0.25)
+              ? AppColors.accentTeal.withValues(alpha: 0.25)
               : context.palette.panel,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(14),
@@ -441,7 +441,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           border: Border.all(
             color: isMe
-                ? Colors.blueAccent.withValues(alpha: 0.3)
+                ? AppColors.accentTeal.withValues(alpha: 0.3)
                 : context.palette.border,
           ),
         ),
@@ -455,7 +455,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Text(
                   msg.senderName,
                   style: TextStyle(
-                    color: Colors.blueAccent.withValues(alpha: 0.8),
+                    color: AppColors.accentTeal.withValues(alpha: 0.8),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -518,7 +518,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         Text(
                           msg.senderName,
                           style: TextStyle(
-                            color: Colors.blueAccent.withValues(alpha: 0.8),
+                            color: AppColors.accentTeal.withValues(alpha: 0.8),
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),

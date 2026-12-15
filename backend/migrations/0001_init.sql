@@ -1,5 +1,5 @@
 -- ============================================================================
--- Crowdsy operational data schema (Supabase PostgreSQL + PostGIS)
+-- CrowdNavia operational data schema (Supabase PostgreSQL + PostGIS)
 -- All crowd-management / geospatial data lives here. User identity and
 -- personal data stay in Firebase Firestore (not mirrored here).
 -- RLS is enabled with no client-facing policies: only the Rust backend

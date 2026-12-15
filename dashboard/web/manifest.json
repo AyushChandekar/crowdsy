@@ -1,6 +1,6 @@
 {
-    "name": "dashboard",
-    "short_name": "dashboard",
+    "name": "CrowdNavia",
+    "short_name": "CrowdNavia",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

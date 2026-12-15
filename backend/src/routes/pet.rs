@@ -1,4 +1,4 @@
-//! Routes for the dedicated PET inference replica (`CROWDSY_ROLE=pet`).
+//! Routes for the dedicated PET inference replica (`CROWDNAVIA_ROLE=pet`).
 //!
 //! This process loads only the Candle checkpoint — no database, no Firebase and
 //! no background jobs — so the whole RAM budget is available to the model.

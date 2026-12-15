@@ -338,7 +338,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
               Row(
                 children: [
                   const Icon(Icons.people_alt_rounded,
-                      color: Colors.blueAccent),
+                      color: AppColors.accentTeal),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -383,10 +383,10 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.blueAccent.withValues(alpha: 0.1),
+                  color: AppColors.accentTeal.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                      color: Colors.blueAccent.withValues(alpha: 0.3)),
+                      color: AppColors.accentTeal.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -399,7 +399,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                     Text(
                       '$count',
                       style: const TextStyle(
-                        color: Colors.blueAccent,
+                        color: AppColors.accentTeal,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
@@ -560,7 +560,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                   child: ElevatedButton(
                     onPressed: () => Navigator.of(ctx).pop(),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blueAccent,
+                      backgroundColor: AppColors.accent,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -850,7 +850,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                               Polyline(
                                 points: trackingService.routeResult!.waypoints,
                                 strokeWidth: 5,
-                                color: Colors.blueAccent,
+                                color: AppColors.accentTeal,
                               ),
                             ],
                           ),
@@ -882,7 +882,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: isCurrentUser
-                                        ? Colors.blueAccent
+                                        ? AppColors.accentTeal
                                         : Colors.redAccent,
                                     shape: BoxShape.circle,
                                     border: Border.all(
@@ -948,7 +948,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                 height: 30,
                                 child: const Icon(
                                   Icons.my_location,
-                                  color: Colors.blueAccent,
+                                  color: AppColors.accentTeal,
                                   size: 28,
                                 ),
                               ),
@@ -1167,7 +1167,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                               borderRadius: BorderRadius.circular(30),
                               border: Border.all(
                                   color:
-                                      Colors.blueAccent.withValues(alpha: 0.5)),
+                                      AppColors.accentTeal.withValues(alpha: 0.5)),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withValues(alpha: 0.3),
@@ -1184,9 +1184,9 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                   child: _computingRoute
                                       ? const CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.blueAccent)
+                                          color: AppColors.accentTeal)
                                       : const Icon(Icons.touch_app,
-                                          color: Colors.blueAccent, size: 18),
+                                          color: AppColors.accentTeal, size: 18),
                                 ),
                                 const SizedBox(width: 12),
                                 Flexible(
@@ -1326,7 +1326,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.blueAccent,
+                                        color: AppColors.accentTeal,
                                       ),
                                     )
                                   : const Icon(Icons.camera_alt_rounded,
@@ -1340,7 +1340,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: context.palette.panel
                                     .withValues(alpha: 0.75),
-                                foregroundColor: Colors.blueAccent,
+                                foregroundColor: AppColors.accentTeal,
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 12),
                                 shape: RoundedRectangleBorder(
@@ -1369,11 +1369,11 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.blueAccent,
+                                  color: AppColors.accentTeal,
                                 ),
                               )
                             : const Icon(Icons.my_location,
-                                color: Colors.blueAccent),
+                                color: AppColors.accentTeal),
                       ),
                     ),
 
@@ -1415,12 +1415,12 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? Colors.blueAccent.withValues(alpha: 0.2)
+              ? AppColors.accentTeal.withValues(alpha: 0.2)
               : context.palette.panelAlt,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? Colors.blueAccent.withValues(alpha: 0.5)
+                ? AppColors.accentTeal.withValues(alpha: 0.5)
                 : context.palette.border,
           ),
         ),
@@ -1430,7 +1430,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
             Icon(icon,
                 size: 14,
                 color: isSelected
-                    ? Colors.blueAccent
+                    ? AppColors.accentTeal
                     : context.palette.textSecondary),
             const SizedBox(width: 6),
             Flexible(
@@ -1438,7 +1438,7 @@ class _CrowdMonitorScreenState extends State<CrowdMonitorScreen> {
                 label,
                 style: TextStyle(
                   color: isSelected
-                      ? Colors.blueAccent
+                      ? AppColors.accentTeal
                       : context.palette.textSecondary,
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,

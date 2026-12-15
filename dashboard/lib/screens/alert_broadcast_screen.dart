@@ -51,7 +51,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    const Icon(Icons.map_rounded, color: Colors.blueAccent),
+                    const Icon(Icons.map_rounded, color: AppColors.accentTeal),
                     const SizedBox(width: 12),
                     Text(
                       'Select Location',
@@ -121,7 +121,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                     ElevatedButton(
                       onPressed: () => Navigator.of(ctx).pop(tempLocation),
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueAccent),
+                          backgroundColor: AppColors.accent),
                       child: const Text('Confirm Location'),
                     ),
                   ],
@@ -275,7 +275,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                     child: Row(
                                       children: [
                                         const Icon(Icons.map_rounded,
-                                            color: Colors.blueAccent),
+                                            color: AppColors.accentTeal),
                                         const SizedBox(width: 12),
                                         Text('Select Location',
                                             style: TextStyle(
@@ -362,14 +362,14 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                               color: editLocation != null
-                                  ? Colors.blueAccent
+                                  ? AppColors.accentTeal
                                   : context.palette.textFaint),
                         ),
                         child: Row(
                           children: [
                             Icon(Icons.map_rounded,
                                 color: editLocation != null
-                                    ? Colors.blueAccent
+                                    ? AppColors.accentTeal
                                     : context.palette.textSecondary),
                             const SizedBox(width: 12),
                             Expanded(
@@ -405,7 +405,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blueAccent,
+                            backgroundColor: AppColors.accent,
                           ),
                           child: const Text('Save'),
                         ),
@@ -546,7 +546,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.blueAccent, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -678,7 +678,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: _selectedLocation != null
-                                ? Colors.blueAccent
+                                ? AppColors.accentTeal
                                 : context.palette.textFaint,
                           ),
                         ),
@@ -687,7 +687,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                             Icon(
                               Icons.map_rounded,
                               color: _selectedLocation != null
-                                  ? Colors.blueAccent
+                                  ? AppColors.accentTeal
                                   : context.palette.textSecondary,
                             ),
                             const SizedBox(width: 12),
@@ -871,7 +871,7 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                               IconButton(
                                 onPressed: () => _editAlert(alert),
                                 icon: const Icon(Icons.edit_rounded, size: 18),
-                                color: Colors.blueAccent,
+                                color: AppColors.accentTeal,
                                 tooltip: 'Edit',
                                 constraints: const BoxConstraints(),
                                 padding: const EdgeInsets.all(6),
@@ -932,24 +932,24 @@ class _AlertBroadcastScreenState extends State<AlertBroadcastScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: Colors.blueAccent
+                                    color: AppColors.accentTeal
                                         .withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
-                                        color: Colors.blueAccent
+                                        color: AppColors.accentTeal
                                             .withValues(alpha: 0.3)),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(Icons.map_rounded,
-                                          size: 14, color: Colors.blueAccent),
+                                          size: 14, color: AppColors.accentTeal),
                                       SizedBox(width: 6),
                                       Text(
                                         'View on Map',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.blueAccent,
+                                          color: AppColors.accentTeal,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),

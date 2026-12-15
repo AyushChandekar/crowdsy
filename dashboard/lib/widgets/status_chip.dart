@@ -9,11 +9,11 @@ class StatusChip extends StatelessWidget {
     'NEW': Color(0xFFEF5350),
     'PENDING': Color(0xFFEF5350),
     'ACKNOWLEDGED': Color(0xFFFFA726),
-    'RESPONDING': Color(0xFF42A5F5),
+    'RESPONDING': Color(0xFF668883),
     'RESOLVED': Color(0xFF66BB6A),
     'APPROVED': Color(0xFF66BB6A),
     'REJECTED': Color(0xFFBDBDBD),
-    'SENT': Color(0xFF42A5F5),
+    'SENT': Color(0xFF668883),
     'DELIVERED': Color(0xFF66BB6A),
     'FAILED': Color(0xFFEF5350),
   };

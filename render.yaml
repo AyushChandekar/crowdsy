@@ -1,42 +1,36 @@
-# Render Blueprint — Crowdsy on the free tier.
+# Render Blueprint — CrowdNavia on the free tier.
 #
 # Deploy: Render Dashboard → New + → Blueprint → select this repository.
 # Render reads this file, builds backend/Dockerfile and starts the services.
 #
 # ── Topology ────────────────────────────────────────────────────────────────
-#   crowdsy-backend   (CROWDSY_ROLE=api)  — the public API: database, Firebase
+#   crowdnavia-backend   (CROWDNAVIA_ROLE=api)  — the public API: database, Firebase
 #                                            and the background jobs. It does NOT
 #                                            run the PET model; it forwards every
-#                                            /api/crowd/estimate upload to a
-#                                            replica below (round-robin + failover).
+#                                            /api/crowd/estimate upload to the
+#                                            externally-hosted PET server listed
+#                                            in PET_SERVICE_URLS.
 #
-#   crowdsy-pet-1 ┐   (CROWDSY_ROLE=pet)  — dedicated PET inference replicas.
-#   crowdsy-pet-2 ┘                          Each loads ONLY the Candle checkpoint,
-#                                            so its whole 512 MB is available to the
-#                                            model. No database, no Firebase, no jobs.
+# Run with 2 replicas for availability. Both replicas are the SAME image; the
+# API role is selected by CROWDNAVIA_ROLE at runtime.
 #
-# Both roles are the SAME image; CROWDSY_ROLE selects the behaviour at runtime.
 # CARGO_FEATURES is a build-time switch, read by the Dockerfile's ARG:
-#   api  → none       (no Candle compiled in — small image, light on RAM)
-#   pet  → native-pet (Candle + PET inference compiled in)
+#   api → none (no Candle compiled in — small image, light on RAM)
 #
-# ── Caveats (README §11) ────────────────────────────────────────────────────
+# ── Caveats ─────────────────────────────────────────────────────────────────
 # * Free web services sleep after ~15 min idle, so the first request after a
-#   pause can take ~30–60 s (the replica reloads its 214 MB checkpoint). The
-#   API's failover tries the other replica before giving up.
-# * The free plan grants ~750 instance-hours per workspace per month. Three free
-#   services that never sleep would exceed it — this design assumes a personal
-#   app where the replicas are idle most of the time.
-# * native PET wants ~1 GB RAM and each instance offers 512 MB, so the replicas
-#   serve one estimation at a time. That is enough for a couple of concurrent
-#   users; sustained bursts should raise the replica `plan` to standard (2 GB).
+#   pause can take ~30–60 s. The API's failover tries the other replica before
+#   giving up.
+# * Multiple instances (`numInstances`) require a paid instance type; on the
+#   free plan Render caps the service at a single instance.
 services:
   # ── Public API ────────────────────────────────────────────────────────────
   - type: web
-    name: crowdsy-backend
+    name: crowdnavia-backend
     runtime: docker
     plan: free
     region: singapore
+    numInstances: 2
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /health
@@ -50,15 +44,15 @@ services:
       # value reaches the Dockerfile's `ARG CARGO_FEATURES` at build time.
       - key: CARGO_FEATURES
         value: none
-      - key: CROWDSY_ROLE
+      - key: CROWDNAVIA_ROLE
         value: api
-      # Where crowd estimation is forwarded. These URLs must match the replica
-      # service names below (Render's default domain is https://<name>.onrender.com).
-      # Update them if you rename a service or attach a custom domain.
+      # Where crowd estimation is forwarded. PET inference is hosted on a
+      # separate server, so set this to that server's URL(s) — comma-separated
+      # for round-robin + failover.
       - key: PET_SERVICE_URLS
-        value: https://crowdsy-pet-1.onrender.com,https://crowdsy-pet-2.onrender.com
-      # Shared secret guarding the replicas. Set the SAME value on all three
-      # services — Render prompts for it on first deploy and keeps it out of git.
+        sync: false
+      # Shared secret guarding the PET server. Must match the value configured
+      # on that server.
       - key: PET_SHARED_SECRET
         sync: false
       - key: RUST_LOG
@@ -80,49 +74,3 @@ services:
         sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
-
-  # ── PET replica #1 ────────────────────────────────────────────────────────
-  - type: web
-    name: crowdsy-pet-1
-    runtime: docker
-    plan: free
-    region: singapore
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    healthCheckPath: /health
-    envVars:
-      - key: CARGO_FEATURES
-        value: native-pet
-      - key: CROWDSY_ROLE
-        value: pet
-      # Public Hugging Face model repo — no token required. The checkpoint is
-      # gitignored, so the entrypoint downloads it to /tmp on every boot and
-      # points PET_MODEL_PATH at it.
-      - key: PET_MODEL_URL
-        value: https://huggingface.co/Aystar19/crowdsy/resolve/main/PET_Finetuned.safetensors
-      # Must equal the value set on crowdsy-backend.
-      - key: PET_SHARED_SECRET
-        sync: false
-      - key: RUST_LOG
-        value: info,tower_http=info
-
-  # ── PET replica #2 ────────────────────────────────────────────────────────
-  - type: web
-    name: crowdsy-pet-2
-    runtime: docker
-    plan: free
-    region: singapore
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
-    healthCheckPath: /health
-    envVars:
-      - key: CARGO_FEATURES
-        value: native-pet
-      - key: CROWDSY_ROLE
-        value: pet
-      - key: PET_MODEL_URL
-        value: https://huggingface.co/Aystar19/crowdsy/resolve/main/PET_Finetuned.safetensors
-      - key: PET_SHARED_SECRET
-        sync: false
-      - key: RUST_LOG
-        value: info,tower_http=info

@@ -9,18 +9,18 @@ import 'package:http_parser/http_parser.dart';
 import '../models/lost_person_report.dart';
 import '../models/sos_request.dart';
 
-/// HTTP client for the unified Crowdsy Rust backend.
+/// HTTP client for the unified CrowdNavia Rust backend.
 ///
 /// Every call carries the Firebase ID token as `Bearer` auth. The backend
 /// runs on the developer machine at `http://localhost:8080/api` (web /
 /// desktop / mobile with `adb reverse tcp:8080 tcp:8080` — see the
-/// repository README). Override with `--dart-define=CROWDSY_API_BASE_URL=…`.
+/// repository README). Override with `--dart-define=CROWDNAVIA_API_BASE_URL=…`.
 class ApiService {
   final String baseUrl;
   final http.Client _client;
 
   static const _configuredBaseUrl = String.fromEnvironment(
-    'CROWDSY_API_BASE_URL',
+    'CROWDNAVIA_API_BASE_URL',
   );
 
   static String get defaultBaseUrl =>

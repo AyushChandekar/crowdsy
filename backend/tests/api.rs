@@ -8,7 +8,7 @@ use axum::http::{header, Request, StatusCode};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
-use crowdsy_backend::test_support::{build_test_app, test_state};
+use crowdnavia_backend::test_support::{build_test_app, test_state};
 
 async fn body_json(resp: axum::response::Response) -> serde_json::Value {
     let bytes = resp.into_body().collect().await.unwrap().to_bytes();
@@ -30,7 +30,7 @@ async fn health_is_public_and_up() {
     assert_eq!(resp.status(), StatusCode::OK);
     let json = body_json(resp).await;
     assert_eq!(json["status"], "UP");
-    assert_eq!(json["service"], "crowdsy-api");
+    assert_eq!(json["service"], "crowdnavia-api");
 }
 
 #[tokio::test]

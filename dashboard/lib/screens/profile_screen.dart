@@ -195,7 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.blueAccent, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -280,11 +280,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.blueAccent.withValues(alpha: 0.12),
+                        color: AppColors.accentTeal.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(Icons.email_rounded,
-                          color: Colors.blueAccent, size: 22),
+                          color: AppColors.accentTeal, size: 22),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -321,11 +321,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Chip(
                       avatar: const Icon(Icons.badge_rounded,
-                          size: 16, color: Colors.blueAccent),
+                          size: 16, color: AppColors.accentTeal),
                       label: Text(_roleLabel(_role)),
                       backgroundColor: context.palette.pageBg,
                       side: BorderSide(
-                          color: Colors.blueAccent.withValues(alpha: 0.3)),
+                          color: AppColors.accentTeal.withValues(alpha: 0.3)),
                     ),
                     if (_serviceType.isNotEmpty)
                       Chip(
@@ -423,8 +423,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       label: Text(
                           _isSavingProfile ? 'Saving...' : 'Save Changes'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blueAccent,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -591,16 +591,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.blueAccent),
+                                  strokeWidth: 2, color: AppColors.accentTeal),
                             )
                           : const Icon(Icons.email_outlined, size: 18),
                       label: Text(_isSendingReset
                           ? 'Sending...'
                           : 'Send Reset Email to $_email'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.blueAccent,
+                        foregroundColor: AppColors.accentTeal,
                         side: BorderSide(
-                            color: Colors.blueAccent.withValues(alpha: 0.4)),
+                            color: AppColors.accentTeal.withValues(alpha: 0.4)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -638,7 +638,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, color: Colors.blueAccent, size: 20),
+              Icon(icon, color: AppColors.accentTeal, size: 20),
               const SizedBox(width: 10),
               Text(
                 title,

@@ -102,7 +102,7 @@ pub fn build_router(state: AppState) -> Router {
         .layer(body_limit)
 }
 
-/// Router for the dedicated PET replica (`CROWDSY_ROLE=pet`).
+/// Router for the dedicated PET replica (`CROWDNAVIA_ROLE=pet`).
 ///
 /// Deliberately minimal: a health probe and the estimation endpoint. No auth
 /// middleware, no database and no CORS — this service is called server-to-server

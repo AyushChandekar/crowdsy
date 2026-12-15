@@ -628,7 +628,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Colors.blueAccent, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -690,7 +690,7 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: TabBar(
-                  indicatorColor: Colors.blueAccent,
+                  indicatorColor: AppColors.accentTeal,
                   indicatorWeight: 3,
                   labelColor: context.palette.textPrimary,
                   unselectedLabelColor: context.palette.textSecondary,
@@ -957,8 +957,8 @@ class _LostPersonsScreenState extends State<LostPersonsScreen> {
                           label: const Text('Chat',
                               style: TextStyle(fontSize: 12)),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blueAccent,
-                            foregroundColor: Colors.white,
+                            backgroundColor: AppColors.accent,
+                            foregroundColor: AppColors.onAccent,
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),

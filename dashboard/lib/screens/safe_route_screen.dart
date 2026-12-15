@@ -325,7 +325,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                       : Icon(
                           Icons.my_location_rounded,
                           color: _useMyLocation
-                              ? Colors.blueAccent
+                              ? AppColors.accentTeal
                               : context.palette.textSecondary,
                           size: 18,
                         ),
@@ -333,7 +333,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                     _useMyLocation ? 'Using GPS' : 'My Location',
                     style: TextStyle(
                       color: _useMyLocation
-                          ? Colors.blueAccent
+                          ? AppColors.accentTeal
                           : context.palette.textSecondary,
                       fontSize: 13,
                     ),
@@ -341,7 +341,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                   style: OutlinedButton.styleFrom(
                     side: BorderSide(
                       color: _useMyLocation
-                          ? Colors.blueAccent.withValues(alpha: 0.5)
+                          ? AppColors.accentTeal.withValues(alpha: 0.5)
                           : context.palette.border,
                     ),
                     padding:
@@ -464,7 +464,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                 backgroundColor: WidgetStateProperty.resolveWith((states) {
                   if (states.contains(WidgetState.selected)) {
                     return _preference == 'nearest'
-                        ? Colors.blueAccent.withValues(alpha: 0.2)
+                        ? AppColors.accentTeal.withValues(alpha: 0.2)
                         : Colors.greenAccent.withValues(alpha: 0.2);
                   }
                   return Colors.transparent;
@@ -499,9 +499,9 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _preference == 'nearest'
-                    ? Colors.blueAccent
+                    ? AppColors.accent
                     : Colors.green.shade600,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccent,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -540,7 +540,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Colors.blueAccent),
+          borderSide: const BorderSide(color: AppColors.accent),
         ),
         isDense: true,
       ),
@@ -555,7 +555,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
 
   Widget _buildMap(List<CrowdTile> tiles) {
     final routeColor =
-        _preference == 'nearest' ? Colors.blueAccent : Colors.green;
+        _preference == 'nearest' ? AppColors.accentTeal : Colors.green;
 
     return Stack(
       children: [
@@ -620,13 +620,13 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
                     height: 36,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.blueAccent.withValues(alpha: 0.2),
+                        color: AppColors.accentTeal.withValues(alpha: 0.2),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.blueAccent, width: 2),
+                        border: Border.all(color: AppColors.accentTeal, width: 2),
                       ),
                       child: const Icon(
                         Icons.person_pin_circle_rounded,
-                        color: Colors.blueAccent,
+                        color: AppColors.accentTeal,
                         size: 22,
                       ),
                     ),
@@ -705,7 +705,7 @@ class _SafeRouteScreenState extends State<SafeRouteScreen> {
     final result = _routeResult!;
     final distKm = result.totalDistanceMeters / 1000;
     final routeColor =
-        _preference == 'nearest' ? Colors.blueAccent : Colors.green;
+        _preference == 'nearest' ? AppColors.accentTeal : Colors.green;
 
     return Container(
       width: double.infinity,

@@ -1,4 +1,4 @@
-//! Crowdsy unified Rust backend — library crate (the binary in `main.rs`
+//! CrowdNavia unified Rust backend — library crate (the binary in `main.rs`
 //! wires it into a runnable server; integration tests reuse it directly).
 
 pub mod auth;

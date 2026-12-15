@@ -600,7 +600,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
             ),
             child: TabBar(
               controller: _tabController,
-              indicatorColor: Colors.blueAccent,
+              indicatorColor: AppColors.accentTeal,
               indicatorWeight: 3,
               labelColor: context.palette.textPrimary,
               unselectedLabelColor: context.palette.textSecondary,
@@ -741,10 +741,10 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.blueAccent.withValues(alpha: 0.12),
+              color: AppColors.accentTeal.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.phone, color: Colors.blueAccent, size: 20),
+            child: const Icon(Icons.phone, color: AppColors.accentTeal, size: 20),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -775,7 +775,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
             onPressed: () => _makeCall(number),
           ),
           IconButton(
-            icon: const Icon(Icons.message, color: Colors.blueAccent, size: 22),
+            icon: const Icon(Icons.message, color: AppColors.accentTeal, size: 22),
             tooltip: 'SMS $number',
             onPressed: () => _sendSMS(
               number,
@@ -869,7 +869,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                 borderRadius: BorderRadius.circular(10),
                 border: isSelf
                     ? Border.all(
-                        color: Colors.blueAccent.withValues(alpha: 0.4))
+                        color: AppColors.accentTeal.withValues(alpha: 0.4))
                     : null,
               ),
               child: Row(
@@ -903,14 +903,14 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: Colors.blueAccent
+                                  color: AppColors.accentTeal
                                       .withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Text(
                                   'You',
                                   style: TextStyle(
-                                      color: Colors.blueAccent,
+                                      color: AppColors.accentTeal,
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600),
                                 ),
@@ -947,7 +947,7 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                     ),
                     IconButton(
                       icon: const Icon(Icons.message,
-                          color: Colors.blueAccent, size: 22),
+                          color: AppColors.accentTeal, size: 22),
                       tooltip: 'Message',
                       onPressed: () => _startChat(responderId, name),
                     ),
@@ -1132,9 +1132,9 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                     icon: const Icon(Icons.map_outlined, size: 16),
                     label: const Text('Map'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.blueAccent,
+                      foregroundColor: AppColors.accentTeal,
                       side: BorderSide(
-                          color: Colors.blueAccent.withValues(alpha: 0.3)),
+                          color: AppColors.accentTeal.withValues(alpha: 0.3)),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       textStyle: const TextStyle(fontSize: 12),
@@ -1156,9 +1156,9 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                       icon: const Icon(Icons.message_outlined, size: 16),
                       label: const Text('Message'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.blueAccent,
+                        foregroundColor: AppColors.accentTeal,
                         side: BorderSide(
-                            color: Colors.blueAccent.withValues(alpha: 0.3)),
+                            color: AppColors.accentTeal.withValues(alpha: 0.3)),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                         textStyle: const TextStyle(fontSize: 12),
@@ -1301,9 +1301,9 @@ class _SOSManagementScreenState extends State<SOSManagementScreen>
                 icon: const Icon(Icons.map_outlined, size: 16),
                 label: const Text('View on Map'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.blueAccent,
+                  foregroundColor: AppColors.accentTeal,
                   side: BorderSide(
-                      color: Colors.blueAccent.withValues(alpha: 0.3)),
+                      color: AppColors.accentTeal.withValues(alpha: 0.3)),
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 6),
                   textStyle: const TextStyle(fontSize: 12),

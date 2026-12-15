@@ -143,13 +143,13 @@ class ChatsListScreen extends StatelessWidget {
                             horizontal: 14, vertical: 6),
                         leading: CircleAvatar(
                           backgroundColor:
-                              Colors.blueAccent.withValues(alpha: 0.2),
+                              AppColors.accentTeal.withValues(alpha: 0.2),
                           child: Text(
                             otherName.isNotEmpty
                                 ? otherName[0].toUpperCase()
                                 : '?',
                             style: const TextStyle(
-                              color: Colors.blueAccent,
+                              color: AppColors.accentTeal,
                               fontWeight: FontWeight.bold,
                             ),
                           ),

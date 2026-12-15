@@ -6,16 +6,16 @@ use serde_json::{json, Value};
 pub async fn health() -> Json<Value> {
     Json(json!({
         "status": "UP",
-        "service": "crowdsy-api",
+        "service": "crowdnavia-api",
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }
 
-/// Health check for a dedicated PET replica (`CROWDSY_ROLE=pet`).
+/// Health check for a dedicated PET replica (`CROWDNAVIA_ROLE=pet`).
 pub async fn pet_health() -> Json<Value> {
     Json(json!({
         "status": "UP",
-        "service": "crowdsy-pet",
+        "service": "crowdnavia-pet",
         "timestamp": chrono::Utc::now().to_rfc3339()
     }))
 }

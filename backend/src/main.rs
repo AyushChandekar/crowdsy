@@ -1,4 +1,4 @@
-//! Crowdsy unified Rust backend — binary entry point.
+//! CrowdNavia unified Rust backend — binary entry point.
 //!
 //! One service replaces the old Spring Boot API *and* the Python ML
 //! microservice: HTTP APIs, business rules, geospatial processing, scheduled
@@ -11,12 +11,12 @@ use std::time::Duration;
 
 use tracing_subscriber::EnvFilter;
 
-use crowdsy_backend::config::{Config, ServiceRole};
-use crowdsy_backend::routes::pet::PetServiceState;
-use crowdsy_backend::services::pet::PetEngine;
-use crowdsy_backend::services::pet_remote::RemotePetPool;
-use crowdsy_backend::state::AppState;
-use crowdsy_backend::{firebase, jobs, routes, state};
+use crowdnavia_backend::config::{Config, ServiceRole};
+use crowdnavia_backend::routes::pet::PetServiceState;
+use crowdnavia_backend::services::pet::PetEngine;
+use crowdnavia_backend::services::pet_remote::RemotePetPool;
+use crowdnavia_backend::state::AppState;
+use crowdnavia_backend::{firebase, jobs, routes, state};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -29,7 +29,7 @@ async fn main() -> anyhow::Result<()> {
 
     let cfg = Config::from_env();
     tracing::info!(
-        "starting Crowdsy backend on {} (project: {}, role: {:?})",
+        "starting CrowdNavia backend on {} (project: {}, role: {:?})",
         cfg.bind_addr,
         cfg.firebase_project_id,
         cfg.role
@@ -41,7 +41,7 @@ async fn main() -> anyhow::Result<()> {
     }
 }
 
-/// Dedicated PET inference replica (`CROWDSY_ROLE=pet`).
+/// Dedicated PET inference replica (`CROWDNAVIA_ROLE=pet`).
 ///
 /// Loads only the Candle checkpoint: no database pool, no Firebase client and
 /// no background jobs, so the entire RAM budget goes to the model.
@@ -160,7 +160,7 @@ async fn run_api(cfg: Config) -> anyhow::Result<()> {
     let addr = state.cfg.bind_addr.clone();
     let app = routes::build_router(state);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    tracing::info!("Crowdsy backend listening on http://{addr}");
+    tracing::info!("CrowdNavia backend listening on http://{addr}");
     axum::serve(listener, app).await?;
     Ok(())
 }

@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Holds the active [ThemeMode] and persists the user's choice across restarts.
 class ThemeProvider extends ChangeNotifier {
-  static const String _prefsKey = 'crowdsy_theme_mode';
+  static const String _prefsKey = 'crowdnavia_theme_mode';
 
   ThemeMode _themeMode = ThemeMode.dark;
 

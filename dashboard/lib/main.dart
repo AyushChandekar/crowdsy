@@ -34,17 +34,17 @@ void main() async {
     }
   }
 
-  runApp(const CrowdsyDashboard());
+  runApp(const CrowdNaviaDashboard());
 }
 
-class CrowdsyDashboard extends StatefulWidget {
-  const CrowdsyDashboard({super.key});
+class CrowdNaviaDashboard extends StatefulWidget {
+  const CrowdNaviaDashboard({super.key});
 
   @override
-  State<CrowdsyDashboard> createState() => _CrowdsyDashboardState();
+  State<CrowdNaviaDashboard> createState() => _CrowdNaviaDashboardState();
 }
 
-class _CrowdsyDashboardState extends State<CrowdsyDashboard> {
+class _CrowdNaviaDashboardState extends State<CrowdNaviaDashboard> {
   late final AuthProvider _authProvider;
   late final GoRouter _router;
 
@@ -73,7 +73,7 @@ class _CrowdsyDashboardState extends State<CrowdsyDashboard> {
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, _) {
           return MaterialApp.router(
-            title: 'Crowdsy',
+            title: 'CrowdNavia',
             debugShowCheckedModeBanner: false,
             theme: buildLightTheme(),
             darkTheme: buildDarkTheme(),

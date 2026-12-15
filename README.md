@@ -1,6 +1,6 @@
-# Crowdsy — Unified Crowd-Safety Platform
+# CrowdNavia — Unified Crowd-Safety Platform
 
-Crowdsy is a crowd-management system: live crowd density on a 100 m grid,
+CrowdNavia is a crowd-management system: live crowd density on a 100 m grid,
 SOS emergency requests, lost-person reports, alert broadcasts, weather/AQI,
 safe routing, and PET-based crowd counting from a photo.
 
@@ -156,7 +156,7 @@ base URL defaults to `http://localhost:8080/api` and can be overridden at
 build time:
 
 ```powershell
-flutter run -d web-server --dart-define=CROWDSY_API_BASE_URL=http://192.168.1.20:8080/api
+flutter run -d web-server --dart-define=CROWDNAVIA_API_BASE_URL=http://192.168.1.20:8080/api
 ```
 
 ---
@@ -306,15 +306,15 @@ Rust at inference time. Relative `PET_MODEL_PATH` values resolve from the
 |---|---|
 | `cargo run` fails to connect to Supabase | Check `SUPABASE_DB_URL`. On free tier the direct URL is IPv6 — use the **Session pooler** URL (port 6543) if your network has no IPv6. |
 | `postgis` extension missing | Supabase → Database → Extensions → enable `postgis`, restart the backend (migrations re-run automatically). |
-| App: *Backend unreachable at http://localhost:8080* | Backend not running; or on mobile run `adb reverse tcp:8080 tcp:8080`; or build with `--dart-define=CROWDSY_API_BASE_URL=…`. |
+| App: *Backend unreachable at http://localhost:8080* | Backend not running; or on mobile run `adb reverse tcp:8080 tcp:8080`; or build with `--dart-define=CROWDNAVIA_API_BASE_URL=…`. |
 | 401 on every API call | Token expired → re-login. Clock skew on the machine can also invalidate JWTs (check system time). |
 | 503 on data endpoints | `SUPABASE_DB_URL` missing/typo — see the startup log warning. |
-| 503 on `/api/crowd/estimate` | Either (a) an all-in-one build with no engine: ensure `backend/countModel/PET_Finetuned.safetensors` exists and `PET_MODEL_PATH` points to it, and that the build did *not* use `--no-default-features`; or (b) the role-split deploy: confirm `PET_SERVICE_URLS` lists reachable replicas and every replica is `CROWDSY_ROLE=pet` with the checkpoint loaded. The API logs each replica it tries and why it failed over. |
+| 503 on `/api/crowd/estimate` | Either (a) an all-in-one build with no engine: ensure `backend/countModel/PET_Finetuned.safetensors` exists and `PET_MODEL_PATH` points to it, and that the build did *not* use `--no-default-features`; or (b) the role-split deploy: confirm `PET_SERVICE_URLS` lists reachable replicas and every replica is `CROWDNAVIA_ROLE=pet` with the checkpoint loaded. The API logs each replica it tries and why it failed over. |
 | PET checkpoint fails to load | Confirm it is the Awiros `PET_Finetuned.safetensors` state-dict checkpoint (not a partial/sharded download) and that it is readable. The backend loads the tensors directly; it does not accept ONNX files. |
 | Crowd counts look off | Compare with the Awiros reference implementation using the same image, 1024×768 canvas, letterboxing and `PET_THRESHOLD`; a non-matching checkpoint or preprocessing can change counts. |
 | FCM topics never receive pushes | Put `serviceAccountKey.json` in place (`FIREBASE_SERVICE_ACCOUNT_KEY`), restart the backend, and confirm the app logged in *after* the subscription code ran. |
 | Admin endpoints return 403/503 | The `users/{uid}.role` document must say `admin`; 503 means the service account is missing. |
-| Port already in use | `BIND_ADDR=127.0.0.1:8081` in `backend\.env`, and `--dart-define=CROWDSY_API_BASE_URL=http://localhost:8081/api`. |
+| Port already in use | `BIND_ADDR=127.0.0.1:8081` in `backend\.env`, and `--dart-define=CROWDNAVIA_API_BASE_URL=http://localhost:8081/api`. |
 | `flutter run` web CORS errors | The backend allows all origins by default (`CorsLayer`) — if you changed it, allow `http://localhost:3000`. |
 
 ---
@@ -362,12 +362,12 @@ a database pool, a Firebase client and the background jobs compete for the same
 `--build-arg CARGO_FEATURES=none` (`cargo build --release --no-default-features`),
 a ~10 MB binary that peaks far below the RAM cap, and it **forwards** every
 `/api/crowd/estimate` upload to a replica. Each replica is the *same image* built
-with `CARGO_FEATURES=native-pet`, runs with `CROWDSY_ROLE=pet`, and therefore
+with `CARGO_FEATURES=native-pet`, runs with `CROWDNAVIA_ROLE=pet`, and therefore
 spends its entire 512 MB on the model. Hugging Face cannot host the Rust service
 itself: since September 2026 Gradio and Docker Spaces require a paid plan, and
 only Static Spaces stay free.
 
-**One image, two roles.** `CROWDSY_ROLE` selects behaviour at runtime:
+**One image, two roles.** `CROWDNAVIA_ROLE` selects behaviour at runtime:
 
 | Role | Database / Firebase / jobs | PET model | Exposes |
 | --- | --- | --- | --- |
@@ -387,9 +387,9 @@ gitignored and therefore absent from Render's Git-based build.
 ```bash
 pip install -U "huggingface_hub[cli]"
 huggingface-cli login
-huggingface-cli repo create crowdsy-pet --repo-type model
+huggingface-cli repo create crowdnavia-pet --repo-type model
 cd backend/countModel
-huggingface-cli upload <your-username>/crowdsy-pet PET_Finetuned.safetensors
+huggingface-cli upload <your-username>/crowdnavia-pet PET_Finetuned.safetensors
 ```
 
 That yields a permanent URL, used as `PET_MODEL_URL` by any host running the
@@ -397,7 +397,7 @@ Candle build (the image entrypoint downloads it at boot when the file is
 missing):
 
 ```
-PET_MODEL_URL=https://huggingface.co/<your-username>/crowdsy-pet/resolve/main/PET_Finetuned.safetensors
+PET_MODEL_URL=https://huggingface.co/<your-username>/crowdnavia-pet/resolve/main/PET_Finetuned.safetensors
 ```
 
 ### 11.2 Backend on Render free
@@ -409,9 +409,9 @@ variable marked `sync: false`:
 
 | Service | Role | Cargo build | Purpose |
 | --- | --- | --- | --- |
-| `crowdsy-backend` | `api` | `CARGO_FEATURES=none` | the public API; forwards crowd estimation |
-| `crowdsy-pet-1` | `pet` | `CARGO_FEATURES=native-pet` | PET inference replica #1 |
-| `crowdsy-pet-2` | `pet` | `CARGO_FEATURES=native-pet` | PET inference replica #2 |
+| `crowdnavia-backend` | `api` | `CARGO_FEATURES=none` | the public API; forwards crowd estimation |
+| `crowdnavia-pet-1` | `pet` | `CARGO_FEATURES=native-pet` | PET inference replica #1 |
+| `crowdnavia-pet-2` | `pet` | `CARGO_FEATURES=native-pet` | PET inference replica #2 |
 
 Note on the build: Render's Blueprint has no `dockerBuildArgs` field. Instead it
 translates a service's **environment variables into Docker build args**, so
@@ -428,8 +428,8 @@ server. The API service does **not** set `PET_MODEL_URL` — it never loads a mo
 live, so `render.yaml` sets:
 
 ```
-CROWDSY_ROLE=api
-PET_SERVICE_URLS=https://crowdsy-pet-1.onrender.com,https://crowdsy-pet-2.onrender.com
+CROWDNAVIA_ROLE=api
+PET_SERVICE_URLS=https://crowdnavia-pet-1.onrender.com,https://crowdnavia-pet-2.onrender.com
 ```
 
 Render's default domain is `https://<service-name>.onrender.com`, so these URLs
@@ -453,7 +453,7 @@ Environment for the **API** service (dashboard → Environment, never in git):
 | `OPENWEATHER_API_KEY` | Optional. |
 | `PET_SERVICE_URLS`, `PET_SHARED_SECRET` | Point at the replicas (see above). |
 
-The **replicas** need only `CARGO_FEATURES=native-pet`, `CROWDSY_ROLE=pet`,
+The **replicas** need only `CARGO_FEATURES=native-pet`, `CROWDNAVIA_ROLE=pet`,
 `PET_MODEL_URL` and `PET_SHARED_SECRET` — no database or Firebase credentials at
 all. Keeping those secrets off the replicas also limits blast radius: a replica
 has nothing to leak but the model.
@@ -481,7 +481,7 @@ already excludes `serviceAccountKey.json`, so it never lands in the image.
 ```bash
 cd dashboard
 flutter build web --release \
-  --dart-define=CROWDSY_API_BASE_URL=https://crowdsy-backend.onrender.com/api
+  --dart-define=CROWDNAVIA_API_BASE_URL=https://crowdnavia-backend.onrender.com/api
 ```
 
 Publish `dashboard/build/web` to Firebase Hosting or to Render's own static site.
